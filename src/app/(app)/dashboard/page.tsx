@@ -1,24 +1,24 @@
+import { hasCapability } from "@/lib/permissions";
 import Link from "next/link";
 import { ArrowRight, Clock3, UsersRound, Flame, CirclePlus, CheckCircle2, TrendingUp, CalendarDays } from "lucide-react";
 import { requireWorkspace } from "@/lib/tenant";
-import { prisma } from "@/lib/prisma";
 import { dateBounds } from "@/lib/validation";
 import { Heading, Empty, StagePill, formatMoney, formatDate } from "@/components/ui";
 import { visibleLeadWhere } from "@/lib/lead-service";
 export default async function Dashboard() {
- const c=await requireWorkspace(), business=await prisma.business.findUniqueOrThrow({where:{id:c.businessId}});
+ const c=await requireWorkspace(), business=await c.db.business.findUniqueOrThrow({where:{id:c.businessId}});
  const now=new Date(),{start,end}=dateBounds(business.timezone,now);
  const leadWhere=visibleLeadWhere(c.businessId,c.user.id,c.role);
- const taskWhere={businessId:c.businessId,status:"OPEN" as const,lead:{deletedAt:null,...(c.role==="STAFF"?{assignedToId:c.user.id}:{})},...(c.role==="STAFF"?{assignedToId:c.user.id}:{})};
+ const taskWhere={businessId:c.businessId,status:"OPEN" as const,lead:{deletedAt:null,...(!hasCapability(c.role,"readAll")?{assignedToId:c.user.id}:{})},...(!hasCapability(c.role,"readAll")?{assignedToId:c.user.id}:{})};
  const [newCount,activeCount,overdue,dueToday,wonValue,followUps,recent,unassigned]=await Promise.all([
- prisma.lead.count({where:{...leadWhere,createdAt:{gte:new Date(now.getTime()-7*86400000)}}}),
- prisma.lead.count({where:{...leadWhere,stage:{in:["NEW","CONTACTED","QUOTE_SENT"]}}}),
- prisma.leadTask.count({where:{...taskWhere,dueAt:{lt:now}}}),
- prisma.leadTask.count({where:{...taskWhere,dueAt:{gte:start,lt:end}}}),
- prisma.lead.aggregate({where:{...leadWhere,stage:"WON"},_sum:{valueMinor:true}}),
- prisma.leadTask.findMany({where:{...taskWhere,dueAt:{lt:end}},orderBy:{dueAt:"asc"},take:6,include:{lead:{include:{contact:true}}}}),
- prisma.lead.findMany({where:leadWhere,orderBy:{createdAt:"desc"},take:5,include:{contact:true}}),
- c.role==="OWNER"?prisma.lead.count({where:{businessId:c.businessId,assignedToId:null,deletedAt:null}}):Promise.resolve(0)
+ c.db.lead.count({where:{...leadWhere,createdAt:{gte:new Date(now.getTime()-7*86400000)}}}),
+ c.db.lead.count({where:{...leadWhere,stage:{in:["NEW","CONTACTED","QUOTE_SENT"]}}}),
+ c.db.leadTask.count({where:{...taskWhere,dueAt:{lt:now}}}),
+ c.db.leadTask.count({where:{...taskWhere,dueAt:{gte:start,lt:end}}}),
+ c.db.lead.aggregate({where:{...leadWhere,stage:"WON"},_sum:{valueMinor:true}}),
+ c.db.leadTask.findMany({where:{...taskWhere,dueAt:{lt:end}},orderBy:{dueAt:"asc"},take:6,include:{lead:{include:{contact:true}}}}),
+ c.db.lead.findMany({where:leadWhere,orderBy:{createdAt:"desc"},take:5,include:{contact:true}}),
+ hasCapability(c.role,"readAll")?c.db.lead.count({where:{businessId:c.businessId,assignedToId:null,deletedAt:null}}):Promise.resolve(0)
  ]);
  const metrics=[{label:"New leads · 7 days",value:newCount,icon:CirclePlus,shade:"bg-sky-50 text-sky-700",href:"/leads"},{label:"Active pipeline",value:activeCount,icon:TrendingUp,shade:"bg-teal-50 text-teal-700",href:"/board"},{label:"Overdue follow-ups",value:overdue,icon:Flame,shade:"bg-rose-50 text-rose-700",href:"/tasks"},{label:"Due today",value:dueToday,icon:Clock3,shade:"bg-amber-50 text-amber-700",href:"/tasks"}];
  return <><Heading title={`Welcome back, ${c.user.name.split(" ")[0]} 👋`} subtitle="Here's what deserves your attention today." action={<Link href="/leads/new" className="btn btn-primary"><CirclePlus size={16}/> Add a new lead</Link>}/><div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">{metrics.map(m=><Link href={m.href} key={m.label} className="card p-5 hover:shadow-md transition-shadow"><div className="flex justify-between items-start"><span className={`h-10 w-10 flex items-center justify-center rounded-xl ${m.shade}`}><m.icon size={19}/></span><ArrowRight size={17} className="text-slate-300"/></div><div className="heading text-4xl mt-5">{m.value}</div><p className="muted text-xs font-bold mt-2">{m.label}</p></Link>)}</div>

@@ -9,3 +9,5 @@ playwright-report
 src/generated/prisma
 *.tsbuildinfo
 *:Zone.Identifier
+
+test-results

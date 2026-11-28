@@ -21,6 +21,7 @@ const publicRoutes = new Set([
 const ownerOnly = [
   "team/invitations/route.ts",
   "team/members/[id]/route.ts",
+  "team/roles/route.ts",
 ];
 describe("private CRM API route authorization inventory", () => {
   it("requires an authenticated principal for every non-public v1 route", () => {
@@ -39,4 +40,16 @@ describe("private CRM API route authorization inventory", () => {
       expect(code, name + " is missing an owner check").toMatch(/\brequireOwner\s*\(/);
     }
   });
+});
+
+describe("tenant RLS access inventory",()=>{
+ it("workspace routes never import the privileged database client",()=>{
+  for(const rootDir of [join(process.cwd(),"src","app","api","v1"),join(process.cwd(),"src","app","(app)")]){
+   function walk(dir:string):string[]{return readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(join(dir,e.name)):[join(dir,e.name)]);}
+   for(const path of walk(rootDir).filter(p=>/\.(ts|tsx)$/.test(p))){
+    const code=readFileSync(path,"utf8");
+    if(/\brequireWorkspace\s*\(/.test(code))expect(code,path).not.toMatch(/from\s*["']@\/lib\/prisma["']/);
+   }
+  }
+ });
 });

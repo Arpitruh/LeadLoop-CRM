@@ -68,9 +68,20 @@ export async function createDemo() {
     await tx.user.create({ data: { id: userId, name: "Demo Owner", email: `visitor-${hash}@demo.leadloop.example`, emailVerified: true } });
     await tx.business.create({ data: { id: businessId, name: "Studio North · Demo", slug: `demo-${hash}` } });
     await tx.membership.create({ data: { userId, businessId, role: "OWNER" } });
-    await tx.contact.createMany({ data: sample.map(([name], i) => ({ id: `${businessId}-contact-${i}`, businessId, name, email: `contact${i + 1}@example.test` })) });
+    const priority = await tx.customField.create({data:{businessId,entity:"LEAD",label:"Priority",type:"SELECT",options:["High","Normal","Low"]}});
+    const segment = await tx.customField.create({data:{businessId,entity:"CONTACT",label:"Client segment",type:"TEXT"}});
+    const partnership = await tx.pipeline.create({data:{businessId,name:"Partnerships",stages:[
+      {id:"discovery",label:"Discovery",status:"NEW",color:"sky"},
+      {id:"discussion",label:"Discussion",status:"CONTACTED",color:"violet"},
+      {id:"proposal",label:"Proposal",status:"QUOTE_SENT",color:"amber"},
+      {id:"signed",label:"Signed",status:"WON",color:"emerald"},
+      {id:"declined",label:"Declined",status:"LOST",color:"rose"}
+    ]}});
+    const partnerStages = {NEW:"discovery",CONTACTED:"discussion",QUOTE_SENT:"proposal",WON:"signed",LOST:"declined"};
+    await tx.contact.createMany({ data: sample.map(([name], i) => ({ id: `${businessId}-contact-${i}`, businessId, name, email: `contact${i + 1}@example.test`,customValues:{[segment.id]:i%2===0?"Agency":"Small business"} })) });
     await tx.lead.createMany({ data: sample.map(([, title, stage, source, rupees], i) => ({
       id: `${businessId}-lead-${i}`, businessId, contactId: `${businessId}-contact-${i}`, title, stage, source,
+      ...(i%3===2?{pipelineId:partnership.id,pipelineStageId:partnerStages[stage]}:{}),customValues:{[priority.id]:i%3===0?"High":"Normal"},
       valueMinor: rupees * 100, assignedToId: i % 5 === 0 ? null : userId, createdById: userId,
       interest: "Illustrative customer enquiry for the demo workspace.",
       createdAt: new Date(now.getTime() - i * 43_200_000),
@@ -85,6 +96,19 @@ export async function createDemo() {
     await tx.note.createMany({ data: sample.map(([, title], i) => ({
       businessId, leadId: `${businessId}-lead-${i}`, authorId: userId, body: `Sample interaction: discussed requirements for ${title}.`, type: "NOTE",
     })) });
+    const product=await tx.product.create({data:{businessId,name:"Design & discovery package",unitPriceMinor:2500000}});
+    await tx.salesDocument.createMany({data:[
+      {businessId,leadId:`${businessId}-lead-0`,kind:"QUOTE",number:"QUOTE-DEMO-001",currencyCode:"INR",items:[{productId:product.id,name:product.name,quantity:2,unitPriceMinor:product.unitPriceMinor}],totalMinor:5000000,state:"ISSUED"},
+      {businessId,leadId:`${businessId}-lead-9`,kind:"INVOICE",number:"INVOICE-DEMO-001",currencyCode:"INR",items:[{productId:product.id,name:product.name,quantity:1,unitPriceMinor:product.unitPriceMinor}],totalMinor:2500000,state:"ISSUED"}
+    ]});
+    await tx.communication.createMany({data:[
+      {businessId,actorId:userId,leadId:`${businessId}-lead-0`,channel:"EMAIL",direction:"OUTBOUND",subject:"Project discovery",body:"Sample message: shared a discovery agenda and proposed next steps.",status:"LOGGED"},
+      {businessId,actorId:userId,leadId:`${businessId}-lead-2`,channel:"CALL",direction:"INBOUND",body:"Sample interaction: customer asked about delivery timelines.",status:"LOGGED"},
+      {businessId,actorId:userId,leadId:`${businessId}-lead-4`,channel:"EMAIL",direction:"OUTBOUND",subject:"Follow-up draft",body:"Sample draft: confirm requirements before preparing the proposal.",status:"DRAFT"}
+    ]});
+    const rule=await tx.automationRule.create({data:{businessId,name:"New lead follow-up (sample)",trigger:"CREATED",condition:{},action:{type:"TASK",title:"Schedule discovery call",dueHours:24},enabled:false}});
+    await tx.automationRun.create({data:{businessId,ruleId:rule.id,leadId:`${businessId}-lead-0`,eventId:"demo-"+hash,action:{type:"TASK",title:"Schedule discovery call",dueHours:24},state:"DONE",attempts:1,runAt:now,completedAt:now}});
+    await tx.workspaceAudit.create({data:{businessId,actorId:userId,action:"DEMO_INITIALIZED",target:"Sample workspace"}});
     await tx.leadEvent.createMany({ data: sample.map(([, , stage], i) => ({
       businessId, leadId: `${businessId}-lead-${i}`, actorId: userId, action: "CREATED", toValue: stage,
     })) });

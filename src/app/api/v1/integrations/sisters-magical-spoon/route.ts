@@ -2,9 +2,10 @@ import { z } from "zod";
 import { verifyPayload } from "@/lib/signature";
 import { createLeadRecord } from "@/lib/lead-service";
 import { createLeadSchema } from "@/lib/validation";
-import { prisma } from "@/lib/prisma";
+import {tenantDb} from "@/lib/tenant-db";
 import { ok, fail, ApiError } from "@/lib/http";
-import { limited, ipForRequest } from "@/lib/rate-limit";
+import { ipForRequest } from "@/lib/rate-limit";
+import { durableLimit } from "@/lib/durable-rate-limit";
 
 const schema = z.object({
   externalSubmissionId: z.string().min(8).max(128), name: z.string().trim().min(2).max(100),
@@ -19,12 +20,13 @@ export async function POST(req: Request) {
     const secret = process.env.SISTERS_CRM_SECRET;
     const businessId = process.env.SISTERS_BUSINESS_ID;
     if (!secret || secret.length < 32 || !businessId) throw new ApiError(503, "NOT_CONFIGURED", "Integration not configured");
-    if (limited(`sisters:${ipForRequest(req)}`, 30, 60_000)) throw new ApiError(429, "RATE_LIMITED", "Try again later");
+    await durableLimit(`sisters:${ipForRequest(req)}`, 30, 60_000);
     const raw = await req.text();
     if (raw.length > 16_000) throw new ApiError(413, "TOO_LARGE", "Payload too large");
     if (!verifyPayload(secret, req.headers.get("x-leadloop-timestamp"), raw, req.headers.get("x-leadloop-signature"))) throw new ApiError(401, "BAD_SIGNATURE", "Signature missing or invalid");
     let json: unknown; try { json = JSON.parse(raw); } catch { throw new ApiError(400, "INVALID_JSON", "Invalid JSON"); }
     const body = schema.parse(json);
+    const prisma=tenantDb(businessId);
     const business = await prisma.business.findUnique({ where: { id: businessId } });
     if (!business) throw new ApiError(503, "NOT_CONFIGURED", "Integration workspace not configured");
     const detail = `Pincode: ${body.pincode}; plan: ${body.plan || "N/A"}; meals: ${body.meals || "N/A"}; delivery: ${body.deliveryPreference || "N/A"}; ${body.message || ""}`.slice(0, 500);

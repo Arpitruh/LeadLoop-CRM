@@ -1,5 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 
+// A distinct synthetic client avoids exhausting the demo creation quota in the shared local test server.
+test.use({ extraHTTPHeaders: { "x-real-ip": "192.0.2.42" } });
+
 const widths = [320, 375, 390, 430, 768, 1024, 1280, 1440, 1920];
 async function checkField(page: Page, id: string) {
   const input = page.locator(id);

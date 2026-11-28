@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 
-export class ApiError extends Error {
-  constructor(public status: number, public code: string, message: string) { super(message); }
-}
+import { ApiError } from "@/lib/api-error";
+export { ApiError };
 export function ok<T>(data: T, status = 200, meta?: Record<string, unknown>) {
   return NextResponse.json({ data, ...(meta ? { meta } : {}) }, { status });
 }
