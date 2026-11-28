@@ -1,6 +1,6 @@
-# LeadLoop V1 release gate (Phases 0–5 only)
+# LeadLoop release gates (core + CRM expansion)
 
-No V1.5/V2 features are included in this delivery. This is the checklist for getting a **real** release, not merely compiling a prototype.
+This checklist covers core CRM and the expanded modules. Optional provider features require separate credential and end-to-end verification.
 
 ## Build and database
 
@@ -15,7 +15,7 @@ No V1.5/V2 features are included in this delivery. This is the checklist for get
 - [ ] Two businesses: owner and staff cannot see/update each other's leads, contacts, tasks, notes, reports, or forms.
 - [ ] Staff cannot view/complete another staff member's tasks.
 - [ ] Signup, verification, reset and expiring invitation acceptance work through verified email provider.
-- [ ] Login and public form abuse controls work when scaled across multiple instances (platform WAF/bot rule required; memory-only limiter is insufficient).
+- [ ] Login and public form abuse controls work when scaled across multiple instances (platform WAF/bot rule required; database-backed demo creation and public intake limits are supplemented by platform protections).
 - [ ] Check CSRF, content security policy, no PII in logs, secrets isolated server-side.
 
 ## Daily CRM and integrations
@@ -36,3 +36,10 @@ No V1.5/V2 features are included in this delivery. This is the checklist for get
 - [ ] Rollback strategy rehearsed; DB schema changes must be backward-compatible across release windows.
 
 **Cannot claim release-ready until all checks are completed in the live environment.**
+
+## RLS release gate
+- [ ] Apply the RLS migration using the direct preview database connection with role-creation privileges.
+- [ ] Provision the non-owner request login as described in README; set the separate pooled `TENANT_DATABASE_URL` for preview and production.
+- [ ] Confirm runtime role switching, restrictive policy inventory, no credential-table access, and `/api/health/ready`.
+- [ ] Execute the multi-tenant integration suite against an isolated database with the dedicated request login. Confirm no-context and omitted-filter denial, cross-tenant writes, and concurrent connection reuse.
+- [ ] Check pooled latency and connection usage before release. Keep system credentials server-only and limit system-route access.

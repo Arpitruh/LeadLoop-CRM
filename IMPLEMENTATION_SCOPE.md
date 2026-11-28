@@ -1,5 +1,7 @@
 # LeadLoop — MVP Scope Freeze (Phases 0–5)
 
+> Historical baseline; the extended modules, test results and RLS release requirements are tracked in [README.md](README.md) and [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
+
 **Product:** Multi-tenant lead tracking CRM, usable for small businesses.  
 **Delivery planning assumption:** approximately **6–8 weeks part-time** with a real development/test environment. This estimate does not imply the app has been deployed or verified by that date.
 

@@ -35,3 +35,10 @@ button, a, input, textarea, select { outline-offset:2px; }
 .table tbody tr:hover { background:#fafdfc; }
 .auth-grid { background: radial-gradient(circle at 78% 15%, #c9f7e9,transparent 34%),linear-gradient(135deg,#ecf6f4,#f7fbfa 60%,#eff4f9); min-height:100vh; }
 .small-section { color:#748299; font-weight:800; text-transform:uppercase; letter-spacing:.12em; font-size:10px; }
+
+@media print {
+  aside, header, nav, .print\:hidden, [role="status"] { display: none !important; }
+  main { margin: 0 !important; padding: 0 !important; max-width: none !important; }
+  .lg\:pl-\[248px\] { padding-left: 0 !important; }
+  .card { box-shadow: none !important; }
+}

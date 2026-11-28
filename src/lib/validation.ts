@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { customValuesSchema } from "@/lib/custom-crm";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 
 export const stages = ["NEW", "CONTACTED", "QUOTE_SENT", "WON", "LOST"] as const;
@@ -17,6 +18,9 @@ export const createLeadSchema = z.object({
   valueMinor: z.number().int().min(0).max(2_000_000_000).optional().nullable(),
   dueAt: z.iso.datetime({ offset: true }).optional(),
   consent: z.boolean().optional(),
+  pipelineId: z.string().max(100).optional(),
+  customValues: customValuesSchema.optional(),
+  contactCustomValues: customValuesSchema.optional(),
 }).refine((v) => Boolean(v.phone || v.email), { message: "Phone or email is required" });
 export const updateLeadSchema = z.object({
   title: z.string().trim().min(2).max(180).optional(),
@@ -24,8 +28,9 @@ export const updateLeadSchema = z.object({
   assignedToId: z.string().nullable().optional(),
   valueMinor: z.number().int().min(0).max(2_000_000_000).nullable().optional(),
   lostReason: z.string().trim().min(3).max(500).optional(),
+  customValues: customValuesSchema.optional(),
 });
-export const stageSchema = z.object({ stage: z.enum(stages), lostReason: z.string().trim().max(500).optional(), valueMinor: z.number().int().min(0).max(2_000_000_000).optional() });
+export const stageSchema = z.object({ stage: z.enum(stages).optional(), pipelineId: z.string().max(100).optional(), stageId: z.string().max(80).optional(), lostReason: z.string().trim().max(500).optional(), valueMinor: z.number().int().min(0).max(2_000_000_000).optional() }).refine(v => Boolean(v.stage || v.stageId), "Select a stage");
 export const noteSchema = z.object({ body: z.string().trim().min(1).max(5000), type: z.enum(["NOTE", "CALL", "WHATSAPP", "VISIT"]).default("NOTE") });
 export const taskSchema = z.object({ leadId: z.string(), title: z.string().trim().min(2).max(180), type: z.enum(types).default("CALL"), dueAt: z.iso.datetime({ offset: true }), assignedToId: z.string().optional() });
 export const publicEnquirySchema = z.object({

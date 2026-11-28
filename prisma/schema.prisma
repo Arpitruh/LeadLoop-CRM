@@ -65,6 +65,8 @@ model Verification {
 
 enum Role {
   OWNER
+  ADMIN
+  MANAGER
   STAFF
 }
 enum Stage {
@@ -117,6 +119,18 @@ model Business {
   forms        PublicForm[]
   submissions  FormSubmission[]
   invitations  Invitation[]
+  pipelines    Pipeline[]
+  customFields CustomField[]
+  automationRules AutomationRule[]
+  automationRuns AutomationRun[]
+  communications Communication[]
+  products Product[]
+  documents SalesDocument[]
+  payments SalesPayment[]
+  subscriptions WorkspaceSubscription[]
+  auditLogs WorkspaceAudit[]
+  apiKeys WorkspaceApiKey[]
+  customRoles WorkspaceCustomRole[]
   tags         Tag[]
 }
 model Membership {
@@ -124,6 +138,8 @@ model Membership {
   businessId String
   userId     String
   role       Role     @default(STAFF)
+  customRoleId String?
+  customRole WorkspaceCustomRole? @relation(fields: [businessId, customRoleId], references: [businessId, id], onDelete: NoAction, map: "Membership_custom_role_fkey")
   createdAt  DateTime @default(now())
   business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -149,6 +165,7 @@ model Contact {
   name        String
   phoneE164   String?
   email       String?
+  customValues Json @default("{}")
   doNotContact Boolean @default(false)
   consentAt   DateTime?
   createdAt   DateTime  @default(now())
@@ -157,6 +174,7 @@ model Contact {
   leads       Lead[]
   @@unique([businessId, phoneE164])
   @@index([businessId, email])
+  @@unique([businessId,id])
 }
 model Lead {
   id           String       @id @default(cuid())
@@ -167,6 +185,9 @@ model Lead {
   source       LeadSource   @default(OTHER)
   sourceDetail String?
   stage        Stage        @default(NEW)
+  pipelineId   String?
+  pipelineStageId String?
+  customValues Json @default("{}")
   assignedToId String?
   createdById  String?
   budgetMin    Int?
@@ -179,15 +200,20 @@ model Lead {
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
   business     Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  contact      Contact      @relation(fields: [contactId], references: [id])
+  contact      Contact      @relation(fields: [businessId, contactId], references: [businessId, id])
   tasks        LeadTask[]
   notes        Note[]
   events       LeadEvent[]
   submissions  FormSubmission[]
   tags         LeadTag[]
+  @@index([businessId, pipelineId, pipelineStageId])
   @@index([businessId, stage, createdAt])
   @@index([businessId, assignedToId, createdAt])
   @@index([businessId, deletedAt])
+  @@unique([businessId,id])
+  automationRuns AutomationRun[]
+  communications Communication[]
+  salesDocuments SalesDocument[]
 }
 model LeadTask {
   id           String     @id @default(cuid())
@@ -201,7 +227,7 @@ model LeadTask {
   completedAt  DateTime?
   createdAt    DateTime   @default(now())
   business     Business   @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  lead         Lead       @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  lead         Lead       @relation(fields: [businessId, leadId], references: [businessId, id], onDelete: Cascade)
   @@index([businessId, dueAt, status])
   @@index([businessId, assignedToId, status])
 }
@@ -214,7 +240,7 @@ model Note {
   type       NoteType @default(NOTE)
   createdAt  DateTime @default(now())
   business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  lead       Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  lead       Lead     @relation(fields: [businessId, leadId], references: [businessId, id], onDelete: Cascade)
   @@index([businessId, leadId, createdAt])
 }
 model LeadEvent {
@@ -227,7 +253,7 @@ model LeadEvent {
   toValue    String?
   createdAt  DateTime @default(now())
   business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  lead       Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  lead       Lead     @relation(fields: [businessId, leadId], references: [businessId, id], onDelete: Cascade)
   @@index([businessId, leadId, createdAt])
 }
 model Tag {
@@ -269,4 +295,207 @@ model FormSubmission {
   lead                 Lead?     @relation(fields: [leadId], references: [id], onDelete: SetNull)
   @@unique([businessId, externalSubmissionId])
   @@index([businessId, createdAt])
+}
+
+model Pipeline {
+  id String @id @default(cuid())
+  businessId String
+  name String
+  stages Json
+  revision Int @default(0)
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  @@unique([businessId, name])
+  @@index([businessId])
+}
+
+enum FieldEntity {
+  LEAD
+  CONTACT
+}
+enum FieldType {
+  TEXT
+  NUMBER
+  DATE
+  SELECT
+  CHECKBOX
+  CURRENCY
+}
+
+model CustomField {
+  id String @id @default(cuid())
+  businessId String
+  entity FieldEntity
+  label String
+  type FieldType
+  required Boolean @default(false)
+  options Json @default("[]")
+  createdAt DateTime @default(now())
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  @@unique([businessId, entity, label])
+  @@index([businessId, entity])
+}
+
+model AutomationRule {
+  id String @id @default(cuid())
+  businessId String
+  name String
+  trigger String
+  condition Json
+  action Json
+  delayMinutes Int @default(0)
+  enabled Boolean @default(true)
+  createdAt DateTime @default(now())
+  business Business @relation(fields:[businessId],references:[id],onDelete:Cascade)
+  runs AutomationRun[]
+  @@index([businessId,enabled,trigger])
+  @@unique([businessId,id])
+}
+model AutomationRun {
+  id String @id @default(cuid())
+  businessId String
+  ruleId String
+  leadId String
+  eventId String
+  action Json
+  state String @default("PENDING")
+  attempts Int @default(0)
+  runAt DateTime
+  error String?
+  createdAt DateTime @default(now())
+  completedAt DateTime?
+  business Business @relation(fields:[businessId],references:[id],onDelete:Cascade)
+  rule AutomationRule @relation(fields: [businessId, ruleId], references: [businessId, id],onDelete:Cascade)
+  @@unique([ruleId,eventId])
+  @@index([state,runAt])
+  @@index([businessId,createdAt])
+  lead Lead @relation(fields: [businessId,leadId], references: [businessId,id], onDelete: Cascade)
+}
+model Communication {
+  id String @id @default(cuid())
+  businessId String
+  leadId String
+  actorId String
+  channel String
+  direction String
+  subject String?
+  body String
+  status String @default("LOGGED")
+  scheduledAt DateTime?
+  recipient String?
+  provider String?
+  providerMessageId String?
+  providerTimestamp DateTime?
+  providerStatusAt DateTime?
+  requestId String?
+  attempts Int @default(0)
+  nextAttemptAt DateTime?
+  leaseExpiresAt DateTime?
+  createdAt DateTime @default(now())
+  business Business @relation(fields:[businessId],references:[id],onDelete:Cascade)
+  @@index([businessId,leadId,createdAt])
+  @@index([status,nextAttemptAt])
+  @@unique([businessId,provider,providerMessageId])
+  @@unique([businessId,requestId])
+  @@index([businessId,provider,status,providerStatusAt])
+  lead Lead @relation(fields: [businessId,leadId], references: [businessId,id], onDelete: Cascade)
+}
+model Product {
+  id String @id @default(cuid())
+  businessId String
+  name String
+  description String?
+  unitPriceMinor Int
+  active Boolean @default(true)
+  createdAt DateTime @default(now())
+  business Business @relation(fields:[businessId],references:[id],onDelete:Cascade)
+  @@unique([businessId,name])
+}
+model SalesDocument {
+  id String @id @default(cuid())
+  businessId String
+  leadId String
+  kind String
+  number String
+  currencyCode String
+  items Json
+  totalMinor Int
+  paidMinor Int @default(0)
+  state String @default("DRAFT")
+  dueAt DateTime?
+  createdAt DateTime @default(now())
+  business Business @relation(fields:[businessId],references:[id],onDelete:Cascade)
+  payments SalesPayment[]
+  @@unique([businessId,number])
+  @@index([businessId,leadId])
+  @@index([businessId,kind,state])
+  @@unique([businessId,id])
+  lead Lead @relation(fields: [businessId,leadId], references: [businessId,id], onDelete: Cascade)
+}
+model WorkspaceSubscription {
+  id String @id @default(cuid())
+  businessId String @unique
+  plan String @default("FREE")
+  state String @default("ACTIVE")
+  provider String?
+  providerCustomerId String?
+  providerSubscriptionId String? @unique
+  periodEnd DateTime?
+  updatedAt DateTime @updatedAt
+  business Business @relation(fields:[businessId],references:[id],onDelete:Cascade)
+}
+model WorkspaceAudit {
+  id String @id @default(cuid())
+  businessId String
+  actorId String?
+  action String
+  target String?
+  createdAt DateTime @default(now())
+  business Business @relation(fields:[businessId],references:[id],onDelete:Cascade)
+  @@index([businessId,createdAt])
+}
+
+model SalesPayment {
+ id String @id @default(cuid())
+ businessId String
+ documentId String
+ amountMinor Int
+ reference String
+ createdAt DateTime @default(now())
+ business Business @relation(fields:[businessId],references:[id],onDelete:Cascade)
+ document SalesDocument @relation(fields: [businessId, documentId], references: [businessId, id],onDelete:Cascade)
+ @@unique([businessId,reference])
+ @@index([businessId,documentId])
+}
+model RateBucket {
+  key String @id
+  count Int
+  expiresAt DateTime
+  @@index([expiresAt])
+}
+
+model WorkspaceApiKey {
+ id String @id @default(cuid())
+ businessId String
+ name String
+ prefix String
+ tokenHash String @unique
+ createdAt DateTime @default(now())
+ expiresAt DateTime
+ revokedAt DateTime?
+ lastUsedAt DateTime?
+ business Business @relation(fields:[businessId],references:[id],onDelete:Cascade)
+ @@index([businessId])
+}
+
+
+model WorkspaceCustomRole {
+  id String @id @default(cuid())
+  businessId String
+  name String
+  capabilities String[]
+  createdAt DateTime @default(now())
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  members Membership[]
+  @@unique([businessId, id])
+  @@unique([businessId, name])
 }

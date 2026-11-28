@@ -1,12 +1,13 @@
 import { prisma } from "@/lib/prisma";
 import { jsonBody, ok, fail, ApiError } from "@/lib/http";
 import { publicEnquirySchema, createLeadSchema } from "@/lib/validation";
-import { limited, ipForRequest } from "@/lib/rate-limit";
+import { ipForRequest } from "@/lib/rate-limit";
+import { durableLimit } from "@/lib/durable-rate-limit";
 import { createLeadRecord } from "@/lib/lead-service";
 export async function POST(req: Request) {
   try {
     const ip = ipForRequest(req);
-    if (limited(`public:${ip}`, 8)) throw new ApiError(429, "RATE_LIMITED", "Too many submissions. Try again shortly.");
+    await durableLimit(`public:${ip}`, 8, 600_000);
     const body = publicEnquirySchema.parse(await jsonBody(req));
     if (body.website) return ok({ accepted: true }, 202); // Honeypot, intentionally no lead created.
     const form = await prisma.publicForm.findUnique({ where: { publicKey: body.publicKey }, include: { business: true } });
