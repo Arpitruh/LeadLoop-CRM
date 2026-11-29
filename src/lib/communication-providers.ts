@@ -1,5 +1,6 @@
 import {createHmac,timingSafeEqual} from "node:crypto";
 import {z} from "zod";
+import type {Prisma} from "@/generated/prisma/client";
 import {tenantDb} from "@/lib/tenant-db";
 import {ApiError} from "@/lib/api-error";
 export const WHATSAPP="WHATSAPP_CLOUD",GMAIL="GMAIL",EMAIL_PROVIDER="NOTIFICATION_SERVICE";
@@ -34,18 +35,19 @@ export function senderPhone(value:string){return /^\d{7,15}$/.test(value)?"+"+va
 
 // Only an unambiguous active lead may receive automatically imported content.
 // Unknown/ambiguous senders are not persisted or used to open a reply window.
-export async function importInbound(input:{businessId:string;provider:typeof WHATSAPP|typeof GMAIL;providerMessageId:string;timestamp:Date;sender:string;subject?:string;body:string}){
+export async function importInbound(input:{businessId:string;provider:typeof WHATSAPP|typeof GMAIL;providerMessageId:string;timestamp:Date;sender:string;subject?:string;body:string;providerThreadId?:string;providerMetadata?:Prisma.InputJsonValue}){
  if(!regularBusiness(input.businessId))return false;
  const channel=input.provider===WHATSAPP?"WHATSAPP":"EMAIL";
  return tenantDb(input.businessId).$transaction(async tx=>{
   const contacts=await tx.contact.findMany({where:{businessId:input.businessId,...(channel==="WHATSAPP"?{phoneE164:input.sender}:{email:{equals:input.sender,mode:"insensitive"}})},select:{id:true},take:2});
   if(contacts.length!==1)return false;
+  // A verified STOP must suppress the phone even if there are zero or multiple open leads.
+  if(channel==="WHATSAPP"&&/^(stop|unsubscribe|opt out|cancel)$/i.test(input.body.trim()))await tx.contact.update({where:{id:contacts[0].id,businessId:input.businessId},data:{doNotContact:true,whatsappOptInAt:null,whatsappOptInPhone:null,whatsappOptInSource:null}});
   const leads=await tx.lead.findMany({where:{businessId:input.businessId,contactId:contacts[0].id,deletedAt:null,stage:{notIn:["WON","LOST"]}},select:{id:true},take:2});
   if(leads.length!==1)return false;
-  const result=await tx.communication.createMany({data:[{businessId:input.businessId,leadId:leads[0].id,actorId:"system:"+input.provider,channel,direction:"INBOUND",subject:input.subject?.slice(0,180),body:input.body.slice(0,4000),status:"RECEIVED",provider:input.provider,providerMessageId:input.providerMessageId,providerTimestamp:input.timestamp,recipient:input.sender}],skipDuplicates:true});
+  const result=await tx.communication.createMany({data:[{businessId:input.businessId,leadId:leads[0].id,actorId:"system:"+input.provider,channel,direction:"INBOUND",subject:input.subject?.slice(0,180),body:input.body.slice(0,4000),status:"RECEIVED",provider:input.provider,providerMessageId:input.providerMessageId,providerThreadId:input.providerThreadId,providerMetadata:input.providerMetadata,providerTimestamp:input.timestamp,recipient:input.sender}],skipDuplicates:true});
   if(result.count){
    await tx.leadEvent.create({data:{businessId:input.businessId,leadId:leads[0].id,action:"COMMUNICATION_RECEIVED",toValue:channel}});
-   if(channel==="WHATSAPP"&&/^(stop|unsubscribe)$/i.test(input.body.trim()))await tx.contact.update({where:{id:contacts[0].id,businessId:input.businessId},data:{doNotContact:true}});
   }
   return result.count>0;
  });

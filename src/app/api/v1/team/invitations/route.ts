@@ -1,3 +1,4 @@
+import {withApiMetrics} from "@/lib/api-metrics";
 import { requireRegularUser } from "@/lib/demo";
 import { requireSameOrigin } from "@/lib/origin";
 import { randomBytes, createHash } from "node:crypto";
@@ -6,7 +7,7 @@ import { requireWorkspace, requireOwner } from "@/lib/tenant";
 import { mailTemplate, sendEmail } from "@/lib/email";
 import { jsonBody, ok, fail, ApiError } from "@/lib/http";
 const schema = z.object({ email: z.email().trim().toLowerCase(), role:z.enum(["ADMIN","MANAGER","STAFF"]).default("STAFF") });
-export async function GET() {
+async function handleGET() {
   try {
     const c = await requireWorkspace(); requireOwner(c);
     const [members, invitations] = await Promise.all([
@@ -16,7 +17,7 @@ export async function GET() {
     return ok({ members, invitations });
   } catch (e) { return fail(e); }
 }
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   try {
     requireSameOrigin(req);
     const c = await requireWorkspace(); requireRegularUser(c.user); requireOwner(c);
@@ -37,3 +38,6 @@ export async function POST(req: Request) {
     return ok({ id: invitation.id, invitedEmail: email, expiresAt: invitation.expiresAt }, 201);
   } catch (e) { return fail(e); }
 }
+
+export const GET=withApiMetrics("/api/v1/team/invitations","GET",handleGET);
+export const POST=withApiMetrics("/api/v1/team/invitations","POST",handlePOST);

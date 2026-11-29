@@ -1,9 +1,10 @@
+import {withApiMetrics} from "@/lib/api-metrics";
 import { hasCapability } from "@/lib/permissions";
 import { requireWorkspace } from "@/lib/tenant";
 import { ok, fail } from "@/lib/http";
 import { dateBounds } from "@/lib/validation";
 import { visibleLeadWhere } from "@/lib/lead-service";
-export async function GET() {
+async function handleGET() {
   try {
     const c = await requireWorkspace();
     const business = await c.db.business.findUniqueOrThrow({ where: { id: c.businessId } });
@@ -25,3 +26,5 @@ export async function GET() {
     return ok({ stageCounts: stageCounts.map(x => ({ name: x.stage, count: x._count._all })), sources: sources.map(x => ({ name: x.source, count: x._count._all })), newThisWeek, overdue, dueToday, unassigned, won, lost, conversionRate: won + lost ? Math.round(won / (won + lost) * 100) : 0, wonValueMinor: wonValue._sum.valueMinor || 0, currencyCode: business.currencyCode, recent });
   } catch(e) { return fail(e); }
 }
+
+export const GET=withApiMetrics("/api/v1/reports/summary","GET",handleGET);

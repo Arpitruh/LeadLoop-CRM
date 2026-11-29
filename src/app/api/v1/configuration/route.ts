@@ -1,3 +1,4 @@
+import {withApiMetrics} from "@/lib/api-metrics";
 import { z } from "zod";
 import { requireWorkspace, requireCapability } from "@/lib/tenant";
 import { requireRegularUser } from "@/lib/demo";
@@ -6,7 +7,7 @@ import { ApiError, fail, jsonBody, ok } from "@/lib/http";
 import { fieldSchema, pipelineSchema } from "@/lib/custom-crm";
 import { getFields, getPipelines } from "@/lib/custom-crm-service";
 
-export async function GET() {
+async function handleGET() {
   try {
     const c = await requireWorkspace();
     const [pipelines, leadFields, contactFields] = await Promise.all([getPipelines(c.businessId),getFields(c.businessId,"LEAD"),getFields(c.businessId,"CONTACT")]);
@@ -17,7 +18,7 @@ const action = z.discriminatedUnion("kind",[
   z.object({kind:z.literal("pipeline"),id:z.string().optional(),revision:z.number().int().nonnegative().optional(),value:pipelineSchema}),
   z.object({kind:z.literal("field"),id:z.string().optional(),value:fieldSchema}),
 ]);
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   try {
     requireSameOrigin(req);
     const c = await requireWorkspace(); requireRegularUser(c.user); requireCapability(c,"configure");
@@ -56,3 +57,6 @@ export async function POST(req: Request) {
     return fail(e);
   }
 }
+
+export const GET=withApiMetrics("/api/v1/configuration","GET",handleGET);
+export const POST=withApiMetrics("/api/v1/configuration","POST",handlePOST);

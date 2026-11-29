@@ -1,10 +1,11 @@
+import {withApiMetrics} from "@/lib/api-metrics";
 import { requireRegularUser } from "@/lib/demo";
 import { requireSameOrigin } from "@/lib/origin";
 import { requireWorkspace, requireOwner } from "@/lib/tenant";
 import { z } from "zod";
 import { fail, ok, ApiError, jsonBody } from "@/lib/http";
 type Ctx = { params: Promise<{ id: string }> };
-export async function DELETE(req: Request, { params }: Ctx) {
+async function handleDELETE(req: Request, { params }: Ctx) {
   try {
     requireSameOrigin(req);
     const c = await requireWorkspace(); requireRegularUser(c.user); requireOwner(c);
@@ -27,7 +28,7 @@ export async function DELETE(req: Request, { params }: Ctx) {
   } catch(e) { return fail(e); }
 }
 
-export async function PATCH(req:Request,{params}:Ctx) {
+async function handlePATCH(req:Request,{params}:Ctx) {
   try {
     requireSameOrigin(req);const c=await requireWorkspace();requireRegularUser(c.user);requireOwner(c);
     const {id}=await params;
@@ -36,3 +37,6 @@ export async function PATCH(req:Request,{params}:Ctx) {
     return ok({role,customRoleId:customRoleId??null});
   }catch(e){return fail(e);}
 }
+
+export const DELETE=withApiMetrics("/api/v1/team/members/[id]","DELETE",handleDELETE);
+export const PATCH=withApiMetrics("/api/v1/team/members/[id]","PATCH",handlePATCH);

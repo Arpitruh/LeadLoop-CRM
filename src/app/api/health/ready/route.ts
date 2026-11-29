@@ -25,7 +25,14 @@ export async function GET() {
         AND to_regclass('public."RateBucket"') IS NOT NULL
         AND to_regclass('public."WorkspaceApiKey"') IS NOT NULL
         AND to_regclass('public."WorkspaceCustomRole"') IS NOT NULL
-        AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='Communication' AND column_name='providerMessageId')
+        AND to_regclass('public."WebhookEndpoint"') IS NOT NULL
+        AND to_regclass('public."WebhookDelivery"') IS NOT NULL
+        AND to_regclass('public."ApiMetricHour"') IS NOT NULL
+        AND to_regclass('public."WorkerHeartbeat"') IS NOT NULL
+        AND to_regclass('public."PushDevice"') IS NOT NULL
+        AND EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid=to_regclass('public."Lead"') AND tgname='leadloop_webhook_outbox' AND tgenabled IN ('O','A'))
+        AND (SELECT count(*)=3 FROM information_schema.columns WHERE table_schema='public' AND table_name='Communication' AND column_name IN ('providerMessageId','providerThreadId','providerMetadata'))
+        AND (SELECT count(*)=3 FROM information_schema.columns WHERE table_schema='public' AND table_name='Contact' AND column_name IN ('whatsappOptInAt','whatsappOptInPhone','whatsappOptInSource'))
         AND EXISTS (
           SELECT 1 FROM information_schema.tables
           WHERE table_schema = 'public' AND table_name = '_prisma_migrations'

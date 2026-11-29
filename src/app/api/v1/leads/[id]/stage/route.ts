@@ -1,3 +1,4 @@
+import {withApiMetrics} from "@/lib/api-metrics";
 import {hasCapability} from "@/lib/permissions";
 import { enqueueAutomations } from "@/lib/automation";
 import { requireSameOrigin } from "@/lib/origin";
@@ -6,7 +7,7 @@ import { jsonBody, ok, fail, ApiError } from "@/lib/http";
 import { resolveStage } from "@/lib/custom-crm-service";
 import { stageSchema } from "@/lib/validation";
 type Ctx = { params: Promise<{ id: string }> };
-export async function PATCH(req: Request, { params }: Ctx) {
+async function handlePATCH(req: Request, { params }: Ctx) {
   try {
     requireSameOrigin(req);
     const c = await requireWorkspace(); const { id } = await params;
@@ -33,3 +34,5 @@ export async function PATCH(req: Request, { params }: Ctx) {
     return ok(saved);
   } catch (e) { return fail(e); }
 }
+
+export const PATCH=withApiMetrics("/api/v1/leads/[id]/stage","PATCH",handlePATCH);

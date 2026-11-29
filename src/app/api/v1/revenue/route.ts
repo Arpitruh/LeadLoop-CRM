@@ -1,3 +1,4 @@
+import {withApiMetrics} from "@/lib/api-metrics";
 import { z } from "zod";
 import {randomUUID} from "node:crypto";
 import { requireWorkspace,requireCapability } from "@/lib/tenant";
@@ -12,8 +13,8 @@ const action=z.discriminatedUnion("kind",[
  z.object({kind:z.literal("convert"),id:z.string()}),
  z.object({kind:z.literal("payment"),id:z.string(),amountMinor:z.number().int().positive().max(2_000_000_000),reference:z.string().trim().min(3).max(100)}),
 ]);
-export async function GET(){try{const c=await requireWorkspace();requireCapability(c,"manageRevenue");const [products,documents]=await Promise.all([c.db.product.findMany({where:{businessId:c.businessId},orderBy:{name:"asc"},take:500}),c.db.salesDocument.findMany({where:{businessId:c.businessId},include:{payments:true},orderBy:{createdAt:"desc"},take:200})]);return ok({products,documents});}catch(e){return fail(e);}}
-export async function POST(req:Request){
+async function handleGET(){try{const c=await requireWorkspace();requireCapability(c,"manageRevenue");const [products,documents]=await Promise.all([c.db.product.findMany({where:{businessId:c.businessId},orderBy:{name:"asc"},take:500}),c.db.salesDocument.findMany({where:{businessId:c.businessId},include:{payments:true},orderBy:{createdAt:"desc"},take:200})]);return ok({products,documents});}catch(e){return fail(e);}}
+async function handlePOST(req:Request){
  try{requireSameOrigin(req);const c=await requireWorkspace();requireCapability(c,"manageRevenue");requireRegularUser(c.user);const a=action.parse(await jsonBody(req));
  const result=await c.db.$transaction(async tx=>{
   await tx.$queryRaw`SELECT id FROM "Business" WHERE id=${c.businessId} FOR UPDATE`;
@@ -42,3 +43,6 @@ export async function POST(req:Request){
  return ok(result,201);
  }catch(e){if(e&&typeof e==="object"&&"code" in e&&e.code==="P2002")return fail(new ApiError(409,"DUPLICATE","Product or payment reference already exists"));return fail(e);}
 }
+
+export const GET=withApiMetrics("/api/v1/revenue","GET",handleGET);
+export const POST=withApiMetrics("/api/v1/revenue","POST",handlePOST);

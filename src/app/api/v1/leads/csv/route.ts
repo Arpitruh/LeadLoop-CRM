@@ -1,3 +1,4 @@
+import {withApiMetrics} from "@/lib/api-metrics";
 import {durableLimit} from "@/lib/durable-rate-limit";
 import { z } from "zod";
 import { createHash } from "node:crypto";
@@ -17,7 +18,7 @@ function valueFor(field:FieldView,raw:string):CustomValues[string] {
   if(field.type==="CHECKBOX")return raw.toLowerCase()==="true"?true:raw.toLowerCase()==="false"?false:raw;
   return raw;
 }
-export async function GET(){
+async function handleGET(){
   try{
     const c=await requireWorkspace();requireCapability(c,"importExport");requireRegularUser(c.user);
     const [leads,pipelines,leadFields,contactFields]=await Promise.all([
@@ -30,7 +31,7 @@ export async function GET(){
     return new Response(encodeCsv(rows),{headers:{"Content-Type":"text/csv; charset=utf-8","Content-Disposition":"attachment; filename=leadloop-leads.csv","Cache-Control":"no-store"}});
   }catch(e){return fail(e);}
 }
-export async function POST(req:Request){
+async function handlePOST(req:Request){
   try{
     requireSameOrigin(req);const c=await requireWorkspace();requireCapability(c,"importExport");requireRegularUser(c.user);
     await durableLimit("csv-import:"+c.businessId,12,60000);
@@ -59,3 +60,6 @@ export async function POST(req:Request){
     return ok({results});
   }catch(e){return fail(e);}
 }
+
+export const GET=withApiMetrics("/api/v1/leads/csv","GET",handleGET);
+export const POST=withApiMetrics("/api/v1/leads/csv","POST",handlePOST);

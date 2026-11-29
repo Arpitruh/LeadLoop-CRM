@@ -47,7 +47,7 @@ export function normalizePhone(input?: string | null): string | null {
 }
 /** Convert a business-local calendar midnight to UTC, including DST transitions.
  * `Date.getTimezoneOffset()` cannot be used because it reads the server timezone. */
-function localMidnightUtc(year: number, month: number, day: number, timezone: string) {
+export function localMidnightUtc(year: number, month: number, day: number, timezone: string) {
   const desired = Date.UTC(year, month - 1, day);
   let guess = desired;
   const formatter = new Intl.DateTimeFormat("en-US", {
