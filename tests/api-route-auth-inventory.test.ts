@@ -22,6 +22,9 @@ const ownerOnly = [
   "team/invitations/route.ts",
   "team/members/[id]/route.ts",
   "team/roles/route.ts",
+  "communications/whatsapp/consent/route.ts",
+  "integrations/webhooks/route.ts",
+  "monitoring/route.ts",
 ];
 describe("private CRM API route authorization inventory", () => {
   it("requires an authenticated principal for every non-public v1 route", () => {
@@ -34,7 +37,7 @@ describe("private CRM API route authorization inventory", () => {
       expect(code, name + " is missing a user/workspace session check").toMatch(/\b(requireWorkspace|getCurrentUser)\s*\(/);
     }
   });
-  it("keeps owner-only team routes gated", () => {
+  it("keeps owner-only routes gated", () => {
     for (const name of ownerOnly) {
       const code = readFileSync(join(root, name), "utf8");
       expect(code, name + " is missing an owner check").toMatch(/\brequireOwner\s*\(/);

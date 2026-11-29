@@ -1,9 +1,10 @@
+import {withApiMetrics} from "@/lib/api-metrics";
 import { requireSameOrigin } from "@/lib/origin";
 import { requireWorkspace, assertLeadAccess } from "@/lib/tenant";
 import { jsonBody, ok, fail } from "@/lib/http";
 import { noteSchema } from "@/lib/validation";
 type Ctx = { params: Promise<{ id: string }> };
-export async function POST(req: Request, { params }: Ctx) {
+async function handlePOST(req: Request, { params }: Ctx) {
   try {
     requireSameOrigin(req);
     const c = await requireWorkspace(); const { id } = await params;
@@ -14,3 +15,5 @@ export async function POST(req: Request, { params }: Ctx) {
     return ok(note, 201);
   } catch (e) { return fail(e); }
 }
+
+export const POST=withApiMetrics("/api/v1/leads/[id]/notes","POST",handlePOST);

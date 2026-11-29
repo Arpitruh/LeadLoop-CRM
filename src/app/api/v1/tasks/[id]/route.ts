@@ -1,3 +1,4 @@
+import {withApiMetrics} from "@/lib/api-metrics";
 import {hasCapability} from "@/lib/permissions";
 import { requireSameOrigin } from "@/lib/origin";
 import { requireWorkspace, assertLeadAccess, assertAssignee, requireCapability } from "@/lib/tenant";
@@ -5,7 +6,7 @@ import { jsonBody, ok, fail, ApiError } from "@/lib/http";
 import { z } from "zod";
 const schema = z.object({ status: z.enum(["OPEN", "DONE"]).optional(), dueAt: z.iso.datetime({ offset: true }).optional(), assignedToId: z.string().optional() });
 type Ctx = { params: Promise<{ id: string }> };
-export async function PATCH(req: Request, { params }: Ctx) {
+async function handlePATCH(req: Request, { params }: Ctx) {
   try {
     requireSameOrigin(req);
     const c = await requireWorkspace(); const { id } = await params;
@@ -19,3 +20,5 @@ export async function PATCH(req: Request, { params }: Ctx) {
     return ok(task);
   } catch(e) { return fail(e); }
 }
+
+export const PATCH=withApiMetrics("/api/v1/tasks/[id]","PATCH",handlePATCH);

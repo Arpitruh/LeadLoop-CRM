@@ -1,13 +1,14 @@
+import {withApiMetrics} from "@/lib/api-metrics";
 import { z } from "zod";
 import { requireWorkspace, requireCapability, assertAssignee } from "@/lib/tenant";
 import { requireRegularUser } from "@/lib/demo";
 import { requireSameOrigin } from "@/lib/origin";
 import { ruleSchema,processAutomationJobs } from "@/lib/automation";
 import { jsonBody,ok,fail,ApiError } from "@/lib/http";
-export async function GET(){
+async function handleGET(){
  try{const c=await requireWorkspace();requireCapability(c,"manageAutomation");const [rules,runs]=await Promise.all([c.db.automationRule.findMany({where:{businessId:c.businessId},orderBy:{createdAt:"desc"}}),c.db.automationRun.findMany({where:{businessId:c.businessId},orderBy:{createdAt:"desc"},take:100,include:{rule:{select:{name:true}}}})]);return ok({rules,runs});}catch(e){return fail(e);}
 }
-export async function POST(req:Request){
+async function handlePOST(req:Request){
  try{requireSameOrigin(req);const c=await requireWorkspace();requireRegularUser(c.user);requireCapability(c,"manageAutomation");
  const a=z.discriminatedUnion("kind",[z.object({kind:z.literal("save"),id:z.string().optional(),value:ruleSchema}),z.object({kind:z.literal("run")}),z.object({kind:z.literal("toggle"),id:z.string(),enabled:z.boolean()})]).parse(await jsonBody(req));
  if(a.kind==="run")return ok(await processAutomationJobs(c.businessId));
@@ -17,3 +18,6 @@ export async function POST(req:Request){
  return ok(item);
  }catch(e){return fail(e);}
 }
+
+export const GET=withApiMetrics("/api/v1/automations","GET",handleGET);
+export const POST=withApiMetrics("/api/v1/automations","POST",handlePOST);

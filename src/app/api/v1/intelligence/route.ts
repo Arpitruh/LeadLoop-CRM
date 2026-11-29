@@ -1,3 +1,4 @@
+import {withApiMetrics} from "@/lib/api-metrics";
 import {hasCapability} from "@/lib/permissions";
 import {durableLimit} from "@/lib/durable-rate-limit";
 import {z} from "zod";
@@ -6,7 +7,7 @@ import {requireRegularUser} from "@/lib/demo";
 import {requireSameOrigin} from "@/lib/origin";
 import {visibleLeadWhere} from "@/lib/lead-service";
 import {jsonBody,ok,fail,ApiError} from "@/lib/http";
-export async function POST(req:Request){try{
+async function handlePOST(req:Request){try{
  requireSameOrigin(req);const c=await requireWorkspace();
  const input=z.object({mode:z.enum(["overdue","highValue","inactive","summary"]),thresholdMinor:z.number().int().nonnegative().default(5000000),useAI:z.boolean().default(false),question:z.string().trim().max(500).optional()}).parse(await jsonBody(req));
  const base=visibleLeadWhere(c.businessId,c.user.id,c.role),now=new Date(),cutoff=new Date(now.getTime()-7*86400000);
@@ -23,3 +24,5 @@ export async function POST(req:Request){try{
  }
  return ok({leads,groups,total,ai});
 }catch(e){return fail(e);}}
+
+export const POST=withApiMetrics("/api/v1/intelligence","POST",handlePOST);

@@ -1,3 +1,4 @@
+import {withApiMetrics} from "@/lib/api-metrics";
 import { hasCapability } from "@/lib/permissions";
 import { requireSameOrigin } from "@/lib/origin";
 import { requireWorkspace, assertAssignee } from "@/lib/tenant";
@@ -7,7 +8,7 @@ import { getFields, getPipelines, customFilter } from "@/lib/custom-crm-service"
 import { createLeadRecord, visibleLeadWhere } from "@/lib/lead-service";
 import type { Prisma } from "@/generated/prisma/client";
 
-export async function GET(req: Request) {
+async function handleGET(req: Request) {
   try {
     const c = await requireWorkspace();
     const p = new URL(req.url).searchParams;
@@ -18,7 +19,12 @@ export async function GET(req: Request) {
     const source = p.get("source");
     const assignee = p.get("assignee");
     const pipeline = p.get("pipeline"), field = p.get("field"), value = p.get("fieldValue");
-    const [pipelines, leadFields, contactFields] = await Promise.all([getPipelines(c.businessId),getFields(c.businessId,"LEAD"),getFields(c.businessId,"CONTACT")]);
+    const custom=Boolean(field&&value);
+    const [pipelines,leadFields,contactFields]=await Promise.all([
+      pipeline&&pipeline!=="standard"?getPipelines(c.businessId):Promise.resolve([]),
+      custom?getFields(c.businessId,"LEAD"):Promise.resolve([]),
+      custom?getFields(c.businessId,"CONTACT"):Promise.resolve([]),
+    ]);
     if(pipeline && pipeline !== "standard" && !pipelines.some(x=>x.id===pipeline)) throw new ApiError(400,"INVALID_PIPELINE","Unknown pipeline");
     const where: Prisma.LeadWhereInput = { ...visibleLeadWhere(c.businessId, c.user.id, c.role),
       ...(pipeline ? {pipelineId:pipeline==="standard"?null:pipeline}:{}),
@@ -29,13 +35,13 @@ export async function GET(req: Request) {
       ...(q ? { OR: [ { title: { contains: q, mode: "insensitive" } }, { contact: { name: { contains: q, mode: "insensitive" } } }, { contact: { phoneE164: { contains: q } } } ] } : {}),
     };
     const [items, total] = await Promise.all([
-      c.db.lead.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * size, take: size, include: { contact: true } }),
+      c.db.lead.findMany({ where, orderBy: [{createdAt:"desc"},{id:"desc"}], skip: (page - 1) * size, take: size, include: { contact: true } }),
       c.db.lead.count({ where }),
     ]);
     return ok(items, 200, { page, size, total, pages: Math.ceil(total / size) });
   } catch (e) { return fail(e); }
 }
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   try {
     requireSameOrigin(req);
     const c = await requireWorkspace();
@@ -47,3 +53,6 @@ export async function POST(req: Request) {
     return ok(lead, 201);
   } catch (e) { return fail(e); }
 }
+
+export const GET=withApiMetrics("/api/v1/leads","GET",handleGET);
+export const POST=withApiMetrics("/api/v1/leads","POST",handlePOST);

@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+// These tests mock navigation and API responses; the real worker is tested separately.
+test.use({serviceWorkers:"block"});
 
 test("Try Demo signs out an existing account and retries once", async ({ page }) => {
   const calls: string[] = [];

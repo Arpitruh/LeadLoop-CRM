@@ -1,3 +1,4 @@
+import {withApiMetrics} from "@/lib/api-metrics";
 import {durableLimit} from "@/lib/durable-rate-limit";
 import {z} from "zod";
 import {requireWorkspace,requireCapability} from "@/lib/tenant";
@@ -5,8 +6,8 @@ import {requireRegularUser} from "@/lib/demo";
 import {requireSameOrigin} from "@/lib/origin";
 import {billingConfigured,stripeRequest} from "@/lib/billing";
 import {jsonBody,ok,fail,ApiError} from "@/lib/http";
-export async function GET(){try{const c=await requireWorkspace();requireCapability(c,"manageBilling");const row=await c.db.workspaceSubscription.findUnique({where:{businessId:c.businessId},select:{plan:true,state:true,periodEnd:true}});return ok({subscription:row??{plan:"FREE",state:"ACTIVE",periodEnd:null},configured:billingConfigured()});}catch(e){return fail(e);}}
-export async function POST(req:Request){try{
+async function handleGET(){try{const c=await requireWorkspace();requireCapability(c,"manageBilling");const row=await c.db.workspaceSubscription.findUnique({where:{businessId:c.businessId},select:{plan:true,state:true,periodEnd:true}});return ok({subscription:row??{plan:"FREE",state:"ACTIVE",periodEnd:null},configured:billingConfigured()});}catch(e){return fail(e);}}
+async function handlePOST(req:Request){try{
  requireSameOrigin(req);const c=await requireWorkspace();requireRegularUser(c.user);requireCapability(c,"manageBilling");if(!billingConfigured())throw new ApiError(503,"BILLING_NOT_CONFIGURED","Stripe billing is not configured");
  await durableLimit("billing:"+c.businessId,5,60000);
  const {kind}=z.object({kind:z.enum(["checkout","portal"])}).parse(await jsonBody(req));
@@ -19,3 +20,6 @@ export async function POST(req:Request){try{
  if(current?.providerCustomerId)params.set("customer",current.providerCustomerId);else params.set("customer_email",c.user.email);
  const res=await stripeRequest("checkout/sessions",params,"leadloop-"+c.businessId+"-"+Math.floor(Date.now()/3600000));return ok({url:res.url});
 }catch(e){return fail(e);}}
+
+export const GET=withApiMetrics("/api/v1/billing","GET",handleGET);
+export const POST=withApiMetrics("/api/v1/billing","POST",handlePOST);

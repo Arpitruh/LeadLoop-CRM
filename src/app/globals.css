@@ -42,3 +42,14 @@ button, a, input, textarea, select { outline-offset:2px; }
   .lg\:pl-\[248px\] { padding-left: 0 !important; }
   .card { box-shadow: none !important; }
 }
+
+.mobile-bottom-nav {padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(max-width:1023px){.mobile-main{padding-bottom:calc(80px + env(safe-area-inset-bottom,0px));}}
+@media print {.mobile-bottom-nav{display:none!important}.mobile-main{padding-bottom:0!important}}
+
+@media(max-width:1023px){
+ body{padding-top:env(safe-area-inset-top,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);}
+ .mobile-header{top:env(safe-area-inset-top,0px)}
+ .mobile-sidebar{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);background:white}
+ .mobile-bottom-nav{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);}
+}

@@ -14,7 +14,7 @@ export function releaseDatabaseConfig(env) {
   if (decodeURIComponent(tenant.username) !== REQUEST_ROLE || !tenant.password || decodeURIComponent(tenant.password).length < 32 || tenant.username === direct.username || tenant.username === runtime.username) throw new Error("Separate restricted request credential required");
   return {direct, runtime, tenant};
 }
-const tables = ["Business","Membership","Invitation","Contact","Lead","LeadTask","Note","LeadEvent","Tag","LeadTag","PublicForm","FormSubmission","Pipeline","CustomField","AutomationRule","AutomationRun","Communication","Product","SalesDocument","WorkspaceSubscription","WorkspaceAudit","SalesPayment","WorkspaceApiKey","WorkspaceCustomRole","user"];
+const tables = ["Business","Membership","Invitation","Contact","Lead","LeadTask","Note","LeadEvent","Tag","LeadTag","PublicForm","FormSubmission","Pipeline","CustomField","AutomationRule","AutomationRun","Communication","Product","SalesDocument","WorkspaceSubscription","WorkspaceAudit","SalesPayment","WorkspaceApiKey","WorkspaceCustomRole","WebhookEndpoint","WebhookDelivery","ApiMetricHour","user"];
 async function provision(config) {
   const admin = new pg.Client({connectionString: config.direct.href, connectionTimeoutMillis: 15000});
   await admin.connect();
@@ -38,6 +38,8 @@ async function provision(config) {
     await client.query('SET LOCAL ROLE "leadloop_tenant"');
     const result = await client.query(`SELECT current_user='leadloop_tenant' AND (SELECT count(*)=$2 AND bool_and(row_security_active(c.oid)) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname=ANY($1::text[])) AND (SELECT count(*)=$2 FROM pg_policies WHERE schemaname='public' AND tablename=ANY($1::text[]) AND policyname='leadloop_workspace' AND permissive='RESTRICTIVE' AND 'leadloop_tenant'=ANY(roles)) AS safe`,[tables,tables.length]);
     if (!result.rows[0]?.safe) throw new Error("RLS policies unavailable");
+    const heartbeat = await client.query(`SELECT NOT (has_table_privilege(current_user,'public."WorkerHeartbeat"','SELECT') OR has_table_privilege(current_user,'public."PushDevice"','SELECT')) AS safe`);
+    if (!heartbeat.rows[0]?.safe) throw new Error("Tenant role can access restricted platform data");
     const denied = await client.query('SELECT count(*)::int AS count FROM public."Business"');
     if (denied.rows[0].count !== 0) throw new Error("Unscoped tenant query returned records");
     await client.query("ROLLBACK");

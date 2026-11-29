@@ -4,6 +4,10 @@
     {
       "path": "/api/internal/automation",
       "schedule": "0 1 * * *"
+    },
+    {
+      "path": "/api/internal/webhooks",
+      "schedule": "0 2 * * *"
     }
   ]
 }

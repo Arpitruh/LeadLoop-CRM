@@ -78,7 +78,7 @@ export async function createDemo() {
       {id:"declined",label:"Declined",status:"LOST",color:"rose"}
     ]}});
     const partnerStages = {NEW:"discovery",CONTACTED:"discussion",QUOTE_SENT:"proposal",WON:"signed",LOST:"declined"};
-    await tx.contact.createMany({ data: sample.map(([name], i) => ({ id: `${businessId}-contact-${i}`, businessId, name, email: `contact${i + 1}@example.test`,customValues:{[segment.id]:i%2===0?"Agency":"Small business"} })) });
+    await tx.contact.createMany({ data: sample.map(([name], i) => ({ id: `${businessId}-contact-${i}`, businessId, name, email: `contact${i + 1}@example.test`,consentAt:i===0||i===2?now:null,customValues:{[segment.id]:i%2===0?"Agency":"Small business"} })) });
     await tx.lead.createMany({ data: sample.map(([, title, stage, source, rupees], i) => ({
       id: `${businessId}-lead-${i}`, businessId, contactId: `${businessId}-contact-${i}`, title, stage, source,
       ...(i%3===2?{pipelineId:partnership.id,pipelineStageId:partnerStages[stage]}:{}),customValues:{[priority.id]:i%3===0?"High":"Normal"},
@@ -104,7 +104,22 @@ export async function createDemo() {
     await tx.communication.createMany({data:[
       {businessId,actorId:userId,leadId:`${businessId}-lead-0`,channel:"EMAIL",direction:"OUTBOUND",subject:"Project discovery",body:"Sample message: shared a discovery agenda and proposed next steps.",status:"LOGGED"},
       {businessId,actorId:userId,leadId:`${businessId}-lead-2`,channel:"CALL",direction:"INBOUND",body:"Sample interaction: customer asked about delivery timelines.",status:"LOGGED"},
-      {businessId,actorId:userId,leadId:`${businessId}-lead-4`,channel:"EMAIL",direction:"OUTBOUND",subject:"Follow-up draft",body:"Sample draft: confirm requirements before preparing the proposal.",status:"DRAFT"}
+      {businessId,actorId:userId,leadId:`${businessId}-lead-4`,channel:"EMAIL",direction:"OUTBOUND",subject:"Follow-up draft",body:"Sample draft: confirm requirements before preparing the proposal.",status:"DRAFT"},
+      {businessId,actorId:userId,leadId:`${businessId}-lead-0`,channel:"EMAIL",direction:"INBOUND",subject:"Project brief · sample",body:"Thanks for the discovery call. Here is the sample project brief and our timeline.",status:"RECEIVED",provider:"GMAIL",providerMessageId:"demo-email-1",providerThreadId:"demo-gmail-thread",providerTimestamp:new Date(now.getTime()-3600000),providerMetadata:{kind:"gmail",bodySource:"plain_text",attachments:[{name:"sample-project-brief.pdf",mimeType:"application/pdf",size:24576}]}},
+      {businessId,actorId:userId,leadId:`${businessId}-lead-0`,channel:"EMAIL",direction:"INBOUND",subject:"Re: Project brief · sample",body:"Sample follow-up: please confirm the preferred delivery milestone.",status:"RECEIVED",provider:"GMAIL",providerMessageId:"demo-email-2",providerThreadId:"demo-gmail-thread",providerTimestamp:new Date(now.getTime()-1800000),providerMetadata:{kind:"gmail",bodySource:"plain_text",attachments:[]}},
+      {businessId,actorId:userId,leadId:`${businessId}-lead-2`,channel:"WHATSAPP",direction:"OUTBOUND",body:"Sample template: Your discovery appointment is confirmed.",status:"DELIVERED",provider:"WHATSAPP_CLOUD",providerMessageId:"demo-template-1",providerStatusAt:now,providerMetadata:{kind:"whatsapp_template",name:"appointment_confirmation",language:"en_US"}}
+    ]});
+    const metricHour=(offset:number)=>new Date(Math.floor(now.getTime()/3600000)*3600000-offset*3600000);
+    await tx.apiMetricHour.createMany({data:[
+      {businessId,hour:metricHour(1),route:"/api/v1/leads",method:"GET",requests:18,clientErrors:2,serverErrors:0,totalMs:1850n,maxMs:350,le100:12,le250:5,le500:1},
+      {businessId,hour:metricHour(2),route:"/api/v1/reports/custom",method:"POST",requests:12,serverErrors:1,totalMs:4200n,maxMs:1800,le100:2,le250:4,le500:4,le1000:1,le2500:1,lastServerErrorAt:metricHour(2)},
+      {businessId,hour:metricHour(3),route:"/api/v1/communications",method:"GET",requests:8,totalMs:900n,maxMs:320,le100:5,le250:2,le500:1},
+      {businessId,hour:metricHour(4),route:"/api/v1/tasks",method:"GET",requests:22,clientErrors:1,totalMs:1750n,maxMs:310,le100:18,le250:3,le500:1},
+    ]});
+    const demoEndpoint=await tx.webhookEndpoint.create({data:{businessId,name:"Zapier · sample connection",host:"hooks.example.test",urlCipher:"sample-disabled",secretCipher:"sample-disabled",events:["lead.created","lead.stage_changed"],enabled:false,verifiedAt:now}});
+    await tx.webhookDelivery.createMany({data:[
+      {businessId,endpointId:demoEndpoint.id,event:"webhook.test",payload:{sample:true},status:"DELIVERED",attempts:1,lastHttpStatus:200,completedAt:now,createdAt:now,nextAttemptAt:now},
+      {businessId,endpointId:demoEndpoint.id,event:"lead.created",payload:{sample:true},status:"FAILED",attempts:3,lastHttpStatus:503,lastError:"Sample receiver unavailable",completedAt:now,createdAt:now,nextAttemptAt:now}
     ]});
     const rule=await tx.automationRule.create({data:{businessId,name:"New lead follow-up (sample)",trigger:"CREATED",condition:{},action:{type:"TASK",title:"Schedule discovery call",dueHours:24},enabled:false}});
     await tx.automationRun.create({data:{businessId,ruleId:rule.id,leadId:`${businessId}-lead-0`,eventId:"demo-"+hash,action:{type:"TASK",title:"Schedule discovery call",dueHours:24},state:"DONE",attempts:1,runAt:now,completedAt:now}});

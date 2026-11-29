@@ -1,17 +1,18 @@
+import {withApiMetrics} from "@/lib/api-metrics";
 import { requireRegularUser } from "@/lib/demo";
 import { requireSameOrigin } from "@/lib/origin";
 import { z } from "zod";
 import { requireWorkspace, requireCapability } from "@/lib/tenant";
 import { ok, fail, jsonBody, ApiError } from "@/lib/http";
 const schema = z.object({ name: z.string().min(2).max(80).optional(), timezone: z.string().max(80).optional(), currencyCode: z.enum(["INR", "USD", "GBP", "EUR"]).optional() });
-export async function GET() {
+async function handleGET() {
   try {
     const c = await requireWorkspace();
     const business = await c.db.business.findUniqueOrThrow({ where: { id: c.businessId }, include: { forms: { select: { publicKey: true, name: true, enabled: true } } } });
     return ok(business);
   } catch(e) { return fail(e); }
 }
-export async function PATCH(req: Request) {
+async function handlePATCH(req: Request) {
   try {
     requireSameOrigin(req);
     const c = await requireWorkspace(); requireRegularUser(c.user); requireCapability(c,"configure");
@@ -21,3 +22,6 @@ export async function PATCH(req: Request) {
     return ok(data);
   } catch(e) { return fail(e); }
 }
+
+export const GET=withApiMetrics("/api/v1/settings","GET",handleGET);
+export const PATCH=withApiMetrics("/api/v1/settings","PATCH",handlePATCH);

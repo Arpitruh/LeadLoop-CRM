@@ -2,7 +2,7 @@ import {tenantPool} from "@/lib/prisma";
 import {Prisma} from "@/generated/prisma/client";
 
 export const TENANT_ROLE="leadloop_tenant";
-export const tenantTables=["Business","Membership","Invitation","Contact","Lead","LeadTask","Note","LeadEvent","Tag","LeadTag","PublicForm","FormSubmission","Pipeline","CustomField","AutomationRule","AutomationRun","Communication","Product","SalesDocument","WorkspaceSubscription","WorkspaceAudit","SalesPayment","WorkspaceApiKey","WorkspaceCustomRole","user"] as const;
+export const tenantTables=["Business","Membership","Invitation","Contact","Lead","LeadTask","Note","LeadEvent","Tag","LeadTag","PublicForm","FormSubmission","Pipeline","CustomField","AutomationRule","AutomationRun","Communication","Product","SalesDocument","WorkspaceSubscription","WorkspaceAudit","SalesPayment","WorkspaceApiKey","WorkspaceCustomRole","WebhookEndpoint","WebhookDelivery","ApiMetricHour","user"] as const;
 const delegates=new Set(tenantTables.map(t=>t[0].toLowerCase()+t.slice(1)));
 type Options={maxWait?:number;timeout?:number;isolationLevel?:Prisma.TransactionIsolationLevel};
 export type TenantDb=Pick<Prisma.TransactionClient,Uncapitalize<typeof tenantTables[number]>> & {
@@ -70,7 +70,9 @@ export async function tenantRlsReady():Promise<boolean>{
       OR has_table_privilege(current_user,'public."session"','SELECT')
       OR has_table_privilege(current_user,'public."verification"','SELECT')
       OR has_schema_privilege(current_user,'public','CREATE')
-      OR has_table_privilege(current_user,'public."RateBucket"','SELECT')) AS safe
+      OR has_table_privilege(current_user,'public."RateBucket"','SELECT')
+      OR has_table_privilege(current_user,'public."PushDevice"','SELECT')
+      OR has_table_privilege(current_user,'public."WorkerHeartbeat"','SELECT')) AS safe
   `;
   return rows[0]?.role===TENANT_ROLE&&rows[0].active&&rows[0].safe;
  });

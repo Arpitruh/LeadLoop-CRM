@@ -1,3 +1,4 @@
+import {withApiMetrics} from "@/lib/api-metrics";
 import {hasCapability} from "@/lib/permissions";
 import { requireSameOrigin } from "@/lib/origin";
 import { requireWorkspace, assertLeadAccess, assertAssignee, requireCapability } from "@/lib/tenant";
@@ -6,7 +7,7 @@ import { getFields } from "@/lib/custom-crm-service";
 import { readValues, validateValues } from "@/lib/custom-crm";
 import { updateLeadSchema } from "@/lib/validation";
 type Ctx = { params: Promise<{ id: string }> };
-export async function GET(_req: Request, { params }: Ctx) {
+async function handleGET(_req: Request, { params }: Ctx) {
   try {
     const c = await requireWorkspace();
     const { id } = await params;
@@ -15,7 +16,7 @@ export async function GET(_req: Request, { params }: Ctx) {
     return ok(lead);
   } catch (e) { return fail(e); }
 }
-export async function PATCH(req: Request, { params }: Ctx) {
+async function handlePATCH(req: Request, { params }: Ctx) {
   try {
     requireSameOrigin(req);
     const c = await requireWorkspace(); const { id } = await params;
@@ -38,7 +39,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
     return ok(saved);
   } catch (e) { return fail(e); }
 }
-export async function DELETE(req: Request, { params }: Ctx) {
+async function handleDELETE(req: Request, { params }: Ctx) {
   try {
     requireSameOrigin(req);
     const c = await requireWorkspace(); requireCapability(c,"archive"); const { id } = await params;
@@ -50,3 +51,7 @@ export async function DELETE(req: Request, { params }: Ctx) {
     return ok({ deleted: true });
   } catch (e) { return fail(e); }
 }
+
+export const GET=withApiMetrics("/api/v1/leads/[id]","GET",handleGET);
+export const PATCH=withApiMetrics("/api/v1/leads/[id]","PATCH",handlePATCH);
+export const DELETE=withApiMetrics("/api/v1/leads/[id]","DELETE",handleDELETE);
