@@ -1,5 +1,6 @@
 // Deployment-only checks: compare all three DB URLs without printing secrets.
 import pg from "pg";
+import { postgresUrl } from "../src/lib/postgres-url.mjs";
 import { pathToFileURL } from "node:url";
 const REQUEST_ROLE = "leadloop_request";
 const stripPooler = host => host.replace(/-pooler(?=\.)/, "");
@@ -16,7 +17,7 @@ export function releaseDatabaseConfig(env) {
 }
 const tables = ["Business","Membership","Invitation","Contact","Lead","LeadTask","Note","LeadEvent","Tag","LeadTag","PublicForm","FormSubmission","Pipeline","CustomField","AutomationRule","AutomationRun","Communication","Product","SalesDocument","WorkspaceSubscription","WorkspaceAudit","SalesPayment","WorkspaceApiKey","WorkspaceCustomRole","WebhookEndpoint","WebhookDelivery","ApiMetricHour","user"];
 async function provision(config) {
-  const admin = new pg.Client({connectionString: config.direct.href, connectionTimeoutMillis: 15000});
+  const admin = new pg.Client({connectionString: postgresUrl(config.direct.href), connectionTimeoutMillis: 15000});
   await admin.connect();
   try {
     await admin.query("BEGIN");
@@ -29,7 +30,7 @@ async function provision(config) {
     await admin.query("COMMIT");
   } catch (err) { await admin.query("ROLLBACK").catch(()=>{}); throw err; }
   finally { await admin.end(); }
-  const client = new pg.Client({connectionString:config.tenant.href, connectionTimeoutMillis:15000});
+  const client = new pg.Client({connectionString:postgresUrl(config.tenant.href), connectionTimeoutMillis:15000});
   await client.connect();
   try {
     await client.query("BEGIN");

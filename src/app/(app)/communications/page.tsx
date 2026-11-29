@@ -2,12 +2,12 @@ import {communicationConfigured} from "@/lib/communication-delivery";
 import {whatsappConfigured,gmailConfigured} from "@/lib/communication-providers";
 import {hasTemplateConsent,whatsappTemplatesConfigured} from "@/lib/whatsapp-templates";
 import {isDemoUser} from "@/lib/demo";
-import {requireWorkspace} from "@/lib/tenant";
+import { requirePageWorkspace } from "@/lib/page-workspace";
 import {visibleLeadWhere} from "@/lib/lead-service";
 import {Heading} from "@/components/ui";
 import CommunicationPanel from "@/components/communication-panel";
 export default async function Page(){
- const c=await requireWorkspace(),demo=isDemoUser(c.user.id),where=visibleLeadWhere(c.businessId,c.user.id,c.role);
+ const c=await requirePageWorkspace(),demo=isDemoUser(c.user.id),where=visibleLeadWhere(c.businessId,c.user.id,c.role);
  const [leads,records]=await Promise.all([
   c.db.lead.findMany({where,select:{id:true,title:true,contact:{select:{name:true,phoneE164:true,consentAt:true,doNotContact:true,whatsappOptInAt:true,whatsappOptInPhone:true}}},orderBy:{createdAt:"desc"},take:500}),
   c.db.communication.findMany({where:{businessId:c.businessId,lead:where},select:{id:true,leadId:true,channel:true,direction:true,subject:true,body:true,status:true,provider:true,providerThreadId:true,providerMetadata:true,createdAt:true,providerTimestamp:true,scheduledAt:true,lead:{select:{title:true}}},orderBy:{createdAt:"desc"},take:200})
