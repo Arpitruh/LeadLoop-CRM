@@ -3,14 +3,14 @@ import CsvImport from "@/components/csv-import";
 import { isDemoUser } from "@/lib/demo";
 import Link from "next/link";
 import { Search, Plus, ChevronLeft, ChevronRight, Filter } from "lucide-react";
-import { requireWorkspace } from "@/lib/tenant";
+import { requirePageWorkspace } from "@/lib/page-workspace";
 import { getFields, getPipelines, customFilter } from "@/lib/custom-crm-service";
 import { visibleLeadWhere } from "@/lib/lead-service";
 import { Heading, StagePill, Empty, sourceName, formatDate, formatMoney } from "@/components/ui";
 import type { Prisma,Stage,LeadSource } from "@/generated/prisma/client";
 import { stages,sources } from "@/lib/validation";
 export default async function LeadsPage({searchParams}:{searchParams:Promise<{q?:string,stage?:string,source?:string,page?:string,assignee?:string,pipeline?:string,field?:string,fieldValue?:string}>}){
- const c=await requireWorkspace(),p=await searchParams;
+ const c=await requirePageWorkspace(),p=await searchParams;
  const business=await c.db.business.findUniqueOrThrow({where:{id:c.businessId}});
  const page=Math.max(1,Math.min(100000,Number(p.page)||1)),size=15;
  const q=(p.q||"").slice(0,100);

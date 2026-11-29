@@ -1,11 +1,11 @@
-import { requireWorkspace } from "@/lib/tenant";
+import { requirePageWorkspace } from "@/lib/page-workspace";
 import { visibleLeadWhere } from "@/lib/lead-service";
 import { getPipelines } from "@/lib/custom-crm-service";
 import { Heading } from "@/components/ui";
 import KanbanBoard from "@/components/kanban-board";
 import Link from "next/link";
 export default async function BoardPage({searchParams}:{searchParams:Promise<{pipeline?:string}>}) {
-  const c=await requireWorkspace(),p=await searchParams;
+  const c=await requirePageWorkspace(),p=await searchParams;
   const pipelines=await getPipelines(c.businessId);
   const pipeline=pipelines.find(x=>x.id===(p.pipeline??""))??pipelines[0];
   const [leads,business]=await Promise.all([c.db.lead.findMany({where:{...visibleLeadWhere(c.businessId,c.user.id,c.role),pipelineId:pipeline.id||null},select:{id:true,title:true,stage:true,pipelineStageId:true,valueMinor:true,contact:{select:{name:true}}},orderBy:{createdAt:"desc"},take:250}),c.db.business.findUniqueOrThrow({where:{id:c.businessId}})]);

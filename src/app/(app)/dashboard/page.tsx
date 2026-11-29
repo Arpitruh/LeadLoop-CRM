@@ -1,12 +1,12 @@
 import { hasCapability } from "@/lib/permissions";
 import Link from "next/link";
 import { ArrowRight, Clock3, UsersRound, Flame, CirclePlus, CheckCircle2, TrendingUp, CalendarDays } from "lucide-react";
-import { requireWorkspace } from "@/lib/tenant";
+import { requirePageWorkspace } from "@/lib/page-workspace";
 import { dateBounds } from "@/lib/validation";
 import { Heading, Empty, StagePill, formatMoney, formatDate } from "@/components/ui";
 import { visibleLeadWhere } from "@/lib/lead-service";
 export default async function Dashboard() {
- const c=await requireWorkspace(), business=await c.db.business.findUniqueOrThrow({where:{id:c.businessId}});
+ const c=await requirePageWorkspace(), business=await c.db.business.findUniqueOrThrow({where:{id:c.businessId}});
  const now=new Date(),{start,end}=dateBounds(business.timezone,now);
  const leadWhere=visibleLeadWhere(c.businessId,c.user.id,c.role);
  const taskWhere={businessId:c.businessId,status:"OPEN" as const,lead:{deletedAt:null,...(!hasCapability(c.role,"readAll")?{assignedToId:c.user.id}:{})},...(!hasCapability(c.role,"readAll")?{assignedToId:c.user.id}:{})};

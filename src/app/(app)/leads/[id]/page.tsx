@@ -2,14 +2,15 @@ import { hasCapability } from "@/lib/permissions";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Phone, Mail, CalendarDays, UserRound, Clock3 } from "lucide-react";
-import { requireWorkspace, canAccessLead } from "@/lib/tenant";
+import { canAccessLead } from "@/lib/tenant";
+import { requirePageWorkspace } from "@/lib/page-workspace";
 import { StagePill, formatDate, formatMoney, sourceName, Avatar } from "@/components/ui";
 import { getPipelines, getFields } from "@/lib/custom-crm-service";
 import { readValues } from "@/lib/custom-crm";
 import LeadDetailActions from "@/components/lead-detail-actions";
 import ContactEdit from "@/components/contact-edit";
 export default async function LeadPage({params}:{params:Promise<{id:string}>}){
- const c=await requireWorkspace(),{id}=await params;
+ const c=await requirePageWorkspace(),{id}=await params;
  const lead=await c.db.lead.findFirst({where:{id,businessId:c.businessId,deletedAt:null},include:{contact:true,notes:{orderBy:{createdAt:"desc"},take:50},events:{orderBy:{createdAt:"desc"},take:50},tasks:{where:!hasCapability(c.role,"readAll")?{assignedToId:c.user.id}:{},orderBy:{dueAt:"asc"}}}});
  if(!lead||!canAccessLead(c,lead))notFound();
  const [business,staff]=await Promise.all([c.db.business.findUniqueOrThrow({where:{id:c.businessId}}),c.db.membership.findMany({where:{businessId:c.businessId},include:{user:{select:{name:true}}}})]);

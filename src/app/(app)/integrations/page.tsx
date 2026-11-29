@@ -1,5 +1,5 @@
 import {notFound} from "next/navigation";
-import {requireWorkspace} from "@/lib/tenant";
+import { requirePageWorkspace } from "@/lib/page-workspace";
 import {isDemoUser} from "@/lib/demo";
 import {webhooksConfigured} from "@/lib/webhook-transport";
 import {Heading} from "@/components/ui";
@@ -7,7 +7,7 @@ import DeveloperKeys from "@/components/developer-keys";
 import WebhookMarketplace from "@/components/webhook-marketplace";
 
 export default async function Page(){
- const c=await requireWorkspace();if(c.role!=="OWNER")notFound();
+ const c=await requirePageWorkspace();if(c.role!=="OWNER")notFound();
  const demo=isDemoUser(c.user.id);
  const [endpoints,deliveries,keys]=await Promise.all([
   c.db.webhookEndpoint.findMany({where:{businessId:c.businessId},select:{id:true,name:true,host:true,events:true,enabled:true,verifiedAt:true,revokedAt:true,createdAt:true},orderBy:{createdAt:"desc"},take:100}),
