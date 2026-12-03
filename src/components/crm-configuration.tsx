@@ -1,4 +1,5 @@
 "use client";
+import { GlassSelect } from "@/components/glass-select";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -60,27 +61,31 @@ function StageRow({
         value={stage.label}
         onChange={(e) => update({ ...stage, label: e.target.value })}
       />
-      <select
+      <GlassSelect
         aria-label="Reporting category"
         className="field w-auto"
         disabled={locked}
         value={stage.status}
-        onChange={(e) => update({ ...stage, status: e.target.value as PipelineStage["status"] })}
+        onValueChange={(nextValue) =>
+          update({ ...stage, status: nextValue as PipelineStage["status"] })
+        }
       >
         {statuses.map((s) => (
           <option key={s}>{s}</option>
         ))}
-      </select>
-      <select
+      </GlassSelect>
+      <GlassSelect
         aria-label="Stage color"
         className="field w-auto"
         value={stage.color}
-        onChange={(e) => update({ ...stage, color: e.target.value as PipelineStage["color"] })}
+        onValueChange={(nextValue) =>
+          update({ ...stage, color: nextValue as PipelineStage["color"] })
+        }
       >
         {colors.map((s) => (
           <option key={s}>{s}</option>
         ))}
-      </select>
+      </GlassSelect>
       <button
         className="btn btn-secondary"
         type="button"
@@ -383,32 +388,34 @@ export default function CrmConfiguration({
             <label className="label" htmlFor="field-entity">
               Applies to
             </label>
-            <select
+            <GlassSelect
               id="field-entity"
               className="field"
               disabled={Boolean(field.id)}
               value={field.entity}
-              onChange={(e) =>
-                setField({ ...field, entity: e.target.value as FieldView["entity"] })
+              onValueChange={(nextValue) =>
+                setField({ ...field, entity: nextValue as FieldView["entity"] })
               }
             >
               <option value="LEAD">Lead</option>
               <option value="CONTACT">Contact</option>
-            </select>
+            </GlassSelect>
             <label className="label" htmlFor="field-type">
               Type
             </label>
-            <select
+            <GlassSelect
               id="field-type"
               className="field"
               disabled={Boolean(field.id)}
               value={field.type}
-              onChange={(e) => setField({ ...field, type: e.target.value as FieldView["type"] })}
+              onValueChange={(nextValue) =>
+                setField({ ...field, type: nextValue as FieldView["type"] })
+              }
             >
               {fieldTypes.map((t) => (
                 <option key={t}>{t}</option>
               ))}
-            </select>
+            </GlassSelect>
             {field.type === "SELECT" && (
               <>
                 <label className="label" htmlFor="field-options">

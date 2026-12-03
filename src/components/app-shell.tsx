@@ -49,6 +49,9 @@ export default function AppShell({
     const oldOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     function onKey(event: KeyboardEvent) {
+      // Radix owns keyboard navigation while its portalled select menu is open.
+      if (event.defaultPrevented || document.querySelector('.glass-menu[data-state="open"]'))
+        return;
       if (event.key === "Escape") {
         event.preventDefault();
         setOpen(false);
@@ -151,7 +154,7 @@ export default function AppShell({
     />
   );
   return (
-    <div className="min-h-screen">
+    <div className="workspace-shell min-h-screen">
       <aside
         className={`desktop-sidebar hidden lg:block fixed inset-y-0 left-0 z-20 ${collapsed ? "is-collapsed" : ""}`}
       >

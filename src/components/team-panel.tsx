@@ -1,4 +1,5 @@
 "use client";
+import { GlassSelect } from "@/components/glass-select";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { UserPlus, Trash2, Mail, UsersRound } from "lucide-react";
@@ -121,17 +122,17 @@ export default function TeamPanel({
             placeholder="teammate@company.com"
             aria-label="Teammate email"
           />
-          <select
+          <GlassSelect
             className="field w-auto"
             aria-label="Invitation role"
             disabled={demo}
             value={inviteRole}
-            onChange={(e) => setInviteRole(e.target.value)}
+            onValueChange={(nextValue) => setInviteRole(nextValue)}
           >
             <option value="STAFF">Sales staff</option>
             <option value="MANAGER">Manager</option>
             <option value="ADMIN">Admin</option>
-          </select>
+          </GlassSelect>
           <button disabled={busy || demo} className="btn btn-primary">
             <Mail size={16} />
             {demo ? "Disabled in demo" : busy ? "Sending…" : "Send invitation"}
@@ -177,12 +178,12 @@ export default function TeamPanel({
                   </td>
                   <td>
                     {!demo && m.role !== "OWNER" ? (
-                      <select
+                      <GlassSelect
                         className="field"
                         aria-label={`Role for ${m.user.name}`}
                         disabled={busy}
                         value={m.customRoleId ? "custom:" + m.customRoleId : m.role}
-                        onChange={(e) => changeRole(m, e.target.value)}
+                        onValueChange={(nextValue) => changeRole(m, nextValue)}
                       >
                         <option value="STAFF">STAFF</option>
                         <option value="MANAGER">MANAGER</option>
@@ -192,7 +193,7 @@ export default function TeamPanel({
                             {r.name}
                           </option>
                         ))}
-                      </select>
+                      </GlassSelect>
                     ) : (
                       <span className="pill bg-slate-100 text-slate-700">{m.role}</span>
                     )}

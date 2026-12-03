@@ -1,4 +1,5 @@
 "use client";
+import { GlassSelect } from "@/components/glass-select";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Cable, Plug, Workflow, RefreshCw, ShieldCheck } from "lucide-react";
@@ -386,11 +387,11 @@ export default function WebhookMarketplace({
         <div className="grid sm:grid-cols-2 gap-3">
           <label className="label">
             Filter endpoint
-            <select
+            <GlassSelect
               aria-label="Filter endpoint"
               className="field"
               value={filter}
-              onChange={(e) => setFilter(e.target.value)}
+              onValueChange={(nextValue) => setFilter(nextValue)}
             >
               <option value="all">All endpoints</option>
               {endpoints.map((e) => (
@@ -398,21 +399,21 @@ export default function WebhookMarketplace({
                   {e.name}
                 </option>
               ))}
-            </select>
+            </GlassSelect>
           </label>
           <label className="label">
             Delivery status
-            <select
+            <GlassSelect
               aria-label="Delivery status"
               className="field"
               value={status}
-              onChange={(e) => setStatus(e.target.value)}
+              onValueChange={(nextValue) => setStatus(nextValue)}
             >
               <option value="all">All statuses</option>
               {Object.keys(statusColor).map((s) => (
                 <option key={s}>{s}</option>
               ))}
-            </select>
+            </GlassSelect>
           </label>
         </div>
         {!logs.length && <p className="muted text-sm">No matching deliveries.</p>}

@@ -1,6 +1,7 @@
 "use client";
+import { GlassSelect } from "@/components/glass-select";
 import Link from "next/link";
-import { Zap, X, ChevronDown, CirclePlus, LogOut } from "lucide-react";
+import { Zap, X, CirclePlus, LogOut } from "lucide-react";
 import { visibleNavigation } from "./workspace-navigation";
 import { Avatar } from "./ui";
 import type { WorkspaceRole } from "@/lib/permissions";
@@ -44,24 +45,19 @@ export default function WorkspaceSidebar({
       <div className="px-4 pt-4 sidebar-label">
         <p className="small-section px-3 mb-3 sidebar-label">Workspace</p>
         <div className="relative">
-          <select
+          <GlassSelect
             aria-label="Select workspace"
             disabled={switching || demo}
-            className="field field-with-chevron bg-slate-50 text-xs font-semibold appearance-none"
+            className="field bg-slate-50 text-xs font-semibold"
             value={activeId}
-            onChange={(e) => switchWorkspace(e.target.value)}
+            onValueChange={(nextValue) => switchWorkspace(nextValue)}
           >
             {spaces.map((s) => (
               <option key={s.businessId} value={s.businessId}>
                 {s.business.name}
               </option>
             ))}
-          </select>
-          <ChevronDown
-            size={14}
-            aria-hidden="true"
-            className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
-          />
+          </GlassSelect>
         </div>
       </div>
       <nav

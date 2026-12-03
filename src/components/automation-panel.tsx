@@ -1,4 +1,5 @@
 "use client";
+import { GlassSelect } from "@/components/glass-select";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { stages, sources } from "@/lib/validation";
@@ -93,28 +94,40 @@ export default function AutomationPanel({
           </label>
           <label className="text-sm font-bold">
             Trigger
-            <select className="field" value={trigger} onChange={(e) => setTrigger(e.target.value)}>
+            <GlassSelect
+              className="field"
+              value={trigger}
+              onValueChange={(nextValue) => setTrigger(nextValue)}
+            >
               <option value="CREATED">Lead created</option>
               <option value="STAGE_CHANGED">Stage changed</option>
-            </select>
+            </GlassSelect>
           </label>
           <label className="text-sm font-bold">
             Stage condition
-            <select className="field" value={stage} onChange={(e) => setStage(e.target.value)}>
+            <GlassSelect
+              className="field"
+              value={stage}
+              onValueChange={(nextValue) => setStage(nextValue)}
+            >
               <option value="">Any stage</option>
               {stages.map((s) => (
                 <option key={s}>{s}</option>
               ))}
-            </select>
+            </GlassSelect>
           </label>
           <label className="text-sm font-bold">
             Source condition
-            <select className="field" value={source} onChange={(e) => setSource(e.target.value)}>
+            <GlassSelect
+              className="field"
+              value={source}
+              onValueChange={(nextValue) => setSource(nextValue)}
+            >
               <option value="">Any source</option>
               {sources.map((s) => (
                 <option key={s}>{s}</option>
               ))}
-            </select>
+            </GlassSelect>
           </label>
           <label className="text-sm font-bold">
             Minimum lead value
@@ -140,12 +153,16 @@ export default function AutomationPanel({
           </label>
           <label className="text-sm font-bold">
             Action
-            <select className="field" value={type} onChange={(e) => setType(e.target.value)}>
+            <GlassSelect
+              className="field"
+              value={type}
+              onValueChange={(nextValue) => setType(nextValue)}
+            >
               <option value="TASK">Create follow-up</option>
               <option value="ASSIGN">Assign teammate</option>
               <option value="ROUND_ROBIN">Assign least-loaded teammate</option>
               <option value="NOTE">Add note</option>
-            </select>
+            </GlassSelect>
           </label>
           {type === "TASK" || type === "NOTE" ? (
             <label className="text-sm font-bold">
@@ -160,11 +177,11 @@ export default function AutomationPanel({
           ) : type === "ASSIGN" ? (
             <label className="text-sm font-bold">
               Teammate
-              <select
+              <GlassSelect
                 className="field"
                 required
                 value={userId}
-                onChange={(e) => setUserId(e.target.value)}
+                onValueChange={(nextValue) => setUserId(nextValue)}
               >
                 <option value="">Choose</option>
                 {users.map((u) => (
@@ -172,7 +189,7 @@ export default function AutomationPanel({
                     {u.name}
                   </option>
                 ))}
-              </select>
+              </GlassSelect>
             </label>
           ) : null}
           {type === "TASK" && (

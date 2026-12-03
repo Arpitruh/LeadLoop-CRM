@@ -1,4 +1,5 @@
 "use client";
+import { GlassSelect } from "@/components/glass-select";
 import { useState } from "react";
 import { Download, SlidersHorizontal, BarChart3 } from "lucide-react";
 import { stageName, sourceName, stages } from "@/components/ui";
@@ -130,39 +131,43 @@ export default function CustomReportBuilder({
           </label>
           <label className="label">
             Date basis
-            <select
+            <GlassSelect
               aria-label="Date basis"
               className="field"
               value={filters.dateBasis}
-              onChange={(e) => change("dateBasis", e.target.value as ReportFilters["dateBasis"])}
+              onValueChange={(nextValue) =>
+                change("dateBasis", nextValue as ReportFilters["dateBasis"])
+              }
             >
               <option value="created">Lead creation date</option>
               <option value="closed">Lead closure date</option>
-            </select>
+            </GlassSelect>
           </label>
           <label className="label">
             Group by
-            <select
+            <GlassSelect
               aria-label="Group by"
               className="field"
               value={filters.groupBy}
-              onChange={(e) => change("groupBy", e.target.value as ReportFilters["groupBy"])}
+              onValueChange={(nextValue) =>
+                change("groupBy", nextValue as ReportFilters["groupBy"])
+              }
             >
               {Object.entries(groupOptions).map(([key, label]) => (
                 <option key={key} value={key}>
                   {label}
                 </option>
               ))}
-            </select>
+            </GlassSelect>
           </label>
           <label className="label">
             Lead source
-            <select
+            <GlassSelect
               aria-label="Lead source"
               className="field"
               value={filters.source ?? ""}
-              onChange={(e) =>
-                change("source", (e.target.value || undefined) as ReportFilters["source"])
+              onValueChange={(nextValue) =>
+                change("source", (nextValue || undefined) as ReportFilters["source"])
               }
             >
               <option value="">All sources</option>
@@ -171,16 +176,16 @@ export default function CustomReportBuilder({
                   {name}
                 </option>
               ))}
-            </select>
+            </GlassSelect>
           </label>
           <label className="label">
             Current stage
-            <select
+            <GlassSelect
               aria-label="Current stage"
               className="field"
               value={filters.stage ?? ""}
-              onChange={(e) =>
-                change("stage", (e.target.value || undefined) as ReportFilters["stage"])
+              onValueChange={(nextValue) =>
+                change("stage", (nextValue || undefined) as ReportFilters["stage"])
               }
             >
               <option value="">All stages</option>
@@ -189,22 +194,18 @@ export default function CustomReportBuilder({
                   {stageName[s]}
                 </option>
               ))}
-            </select>
+            </GlassSelect>
           </label>
           <label className="label">
             Pipeline
-            <select
+            <GlassSelect
               aria-label="Pipeline"
               className="field"
               value={filters.pipelineId === undefined ? "all" : filters.pipelineId || "standard"}
-              onChange={(e) =>
+              onValueChange={(nextValue) =>
                 change(
                   "pipelineId",
-                  e.target.value === "all"
-                    ? undefined
-                    : e.target.value === "standard"
-                      ? ""
-                      : e.target.value,
+                  nextValue === "all" ? undefined : nextValue === "standard" ? "" : nextValue,
                 )
               }
             >
@@ -215,23 +216,19 @@ export default function CustomReportBuilder({
                   {p.name}
                 </option>
               ))}
-            </select>
+            </GlassSelect>
           </label>
           {readAll && (
             <label className="label">
               Assigned to
-              <select
+              <GlassSelect
                 aria-label="Assigned to"
                 className="field"
                 value={filters.assignee === undefined ? "all" : filters.assignee || "unassigned"}
-                onChange={(e) =>
+                onValueChange={(nextValue) =>
                   change(
                     "assignee",
-                    e.target.value === "all"
-                      ? undefined
-                      : e.target.value === "unassigned"
-                        ? ""
-                        : e.target.value,
+                    nextValue === "all" ? undefined : nextValue === "unassigned" ? "" : nextValue,
                   )
                 }
               >
@@ -242,22 +239,22 @@ export default function CustomReportBuilder({
                     {m.name}
                   </option>
                 ))}
-              </select>
+              </GlassSelect>
             </label>
           )}
           <label className="label">
             Currency
-            <select
+            <GlassSelect
               aria-label="Currency"
               className="field"
               value={filters.currency ?? ""}
-              onChange={(e) => change("currency", e.target.value || undefined)}
+              onValueChange={(nextValue) => change("currency", nextValue || undefined)}
             >
               <option value="">All currencies (separate)</option>
               {currencies.map((c) => (
                 <option key={c}>{c}</option>
               ))}
-            </select>
+            </GlassSelect>
           </label>
         </div>
         <p className="muted text-xs">

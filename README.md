@@ -55,7 +55,7 @@ flowchart LR
 
 - Next.js 16.4.6, React 19.3.1, TypeScript, Tailwind 4
 - Better Auth 1.7.10, Prisma 7.10.1 with `@prisma/adapter-pg`, PostgreSQL
-- dnd-kit, Recharts, Zod 4, libphonenumber-js
+- Radix UI Select (keyboard-accessible glass dropdowns), dnd-kit, Recharts, Zod 4, libphonenumber-js
 
 A committed `package-lock.json` and GitHub Actions workflow provide reproducible installs. CI runs Prisma migrations against disposable PostgreSQL 17, format check, lint, typecheck, unit tests, tenant/workflow integration tests, production build, Playwright smoke tests, and HTTP health checks. **Passing CI does not prove production email delivery or live database migration status.** See [`README_UPDATES.md`](docs/README_UPDATES.md) and [`RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md).
 

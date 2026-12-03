@@ -1,4 +1,5 @@
 "use client";
+import { GlassSelect } from "@/components/glass-select";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -194,18 +195,18 @@ export default function KanbanBoard({
               <span className="truncate">
                 {l.contact.name} · {l.title}
               </span>
-              <select
+              <GlassSelect
                 aria-label={`Move ${l.title}`}
                 className="field max-w-[160px] text-xs"
                 value={l.stage}
-                onChange={(e) => changeStage(l.id, e.target.value)}
+                onValueChange={(nextValue) => changeStage(l.id, nextValue)}
               >
                 {pipeline.stages.map((s) => (
                   <option value={s.id} key={s.id}>
                     {s.label}
                   </option>
                 ))}
-              </select>
+              </GlassSelect>
             </div>
           ))}
         </div>
