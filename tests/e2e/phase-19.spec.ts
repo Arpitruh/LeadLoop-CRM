@@ -57,7 +57,7 @@ test("visual workflows support read-only simulation, ordered actions and history
     .poll(() =>
       page.evaluate(() => {
         const side = document.querySelector(".desktop-sidebar")!.getBoundingClientRect();
-        const main = document.querySelector(".workspace-main")!.getBoundingClientRect();
+        const main = document.querySelector(".workflow-page")!.getBoundingClientRect();
         return main.left + 1 >= side.right;
       }),
     )
