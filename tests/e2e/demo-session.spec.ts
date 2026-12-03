@@ -52,7 +52,7 @@ test("Try Demo does not retry if signing out fails", async ({ page }) => {
   );
   await page.goto("/login");
   await page.getByRole("button", { name: "Try Demo" }).click();
-  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "Unable to sign out" })).toBeVisible();
   await expect(page).toHaveURL(/\/login$/);
   expect(demoRequests).toBe(1);
 });

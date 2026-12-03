@@ -1,4 +1,6 @@
 import { test, expect } from "@playwright/test";
+// Use a distinct synthetic client for the shared CI demo quota.
+test.use({ extraHTTPHeaders: { "x-real-ip": "192.0.2.83" } });
 test("mobile shortcuts and install controls preserve workspace access", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/login");

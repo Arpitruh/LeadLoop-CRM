@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+// Use a distinct synthetic client for the shared CI demo quota.
+test.use({ extraHTTPHeaders: { "x-real-ip": "192.0.2.82" } });
 test("demo opens each extended module with fictional records and protected billing", async ({
   page,
 }) => {
