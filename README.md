@@ -8,6 +8,13 @@ I built LeadLoop to explore how a small business can keep contacts, leads, tasks
 
 The workspace experience includes compact light/dark themes, a collapsible sidebar, personal saved lead views with draggable order, inline property editing, a record preview panel, timeline, bulk assignment/archive, contacts and companies, and an overview with a pipeline funnel and monthly collected revenue.
 
+### Personalize your workspace
+
+- Press **Ctrl + K** (**Cmd + K** on Mac) to search pages, actions and permitted leads, contacts, companies and notes. Use the arrow keys and Enter to navigate. Results are limited to six per record type.
+- Use **Customize dashboard** to drag, move, hide or restore overview widgets. Use **Customize columns** in Leads to hide, pin up to two, and resize columns. Preferences are local to the browser and scoped by workspace and user; CRM records and shared views are unchanged.
+- Right-click a lead or use its actions button to preview, open, copy its title or toggle selection (when permitted).
+- Press **?** for the workspace tour, **Alt + Shift + N** for a new lead, and **Alt + Shift + H** for the overview. Shortcuts do not interrupt active form editing.
+
 ### Workspace preview
 
 ![LeadLoop workspace tour showing the actual CRM screens](public/portfolio/workspace-tour.gif)

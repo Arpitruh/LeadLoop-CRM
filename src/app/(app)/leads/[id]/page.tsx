@@ -10,7 +10,13 @@ import { readValues } from "@/lib/custom-crm";
 import LeadDetailActions from "@/components/lead-detail-actions";
 import RecordTimeline from "@/components/record-timeline";
 import ContactEdit from "@/components/contact-edit";
-export default async function LeadPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function LeadPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ note?: string }>;
+}) {
   const c = await requirePageWorkspace(),
     { id } = await params;
   const lead = await c.db.lead.findFirst({
@@ -26,6 +32,13 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
     },
   });
   if (!lead || !canAccessLead(c, lead)) notFound();
+  const noteId = (await searchParams).note;
+  const focusedNote =
+    typeof noteId === "string" && !lead.notes.some((n) => n.id === noteId)
+      ? await c.db.note.findFirst({
+          where: { id: noteId.slice(0, 200), leadId: id, businessId: c.businessId },
+        })
+      : null;
   const [business, staff] = await Promise.all([
     c.db.business.findUniqueOrThrow({ where: { id: c.businessId } }),
     c.db.membership.findMany({
@@ -176,7 +189,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
           <section className="card p-6">
             <h2 className="heading text-lg mb-5">Record timeline</h2>
             <RecordTimeline
-              notes={lead.notes}
+              notes={focusedNote ? [...lead.notes, focusedNote] : lead.notes}
               events={lead.events}
               tasks={visibleTasks}
               timezone={business.timezone}

@@ -206,7 +206,7 @@ export default function AppShell({
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <CommandMenu role={role} />
+            <CommandMenu key={activeId + JSON.stringify(role)} role={role} />
             <ThemeToggle />
             <span className="hidden sm:inline-flex text-xs rounded-full bg-slate-100 px-3 py-1.5 font-bold text-slate-600">
               {roleLabel(role)}

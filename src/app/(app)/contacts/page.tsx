@@ -6,7 +6,7 @@ import { Avatar, Empty, Heading } from "@/components/ui";
 export default async function ContactsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; page?: string; record?: string }>;
 }) {
   const c = await requirePageWorkspace();
   if (!hasCapability(c.role, "readAll")) notFound();
@@ -16,6 +16,7 @@ export default async function ContactsPage({
     size = 30;
   const where = {
     businessId: c.businessId,
+    ...(typeof p.record === "string" ? { id: p.record.slice(0, 200) } : {}),
     ...(q
       ? {
           OR: [
@@ -51,6 +52,11 @@ export default async function ContactsPage({
         />
         <button className="btn btn-secondary">Search</button>
       </form>
+      {p.record && (
+        <Link className="btn btn-secondary mb-4" href="/contacts">
+          Show all contacts
+        </Link>
+      )}
       <div className="card overflow-hidden">
         <p className="p-4 muted">{total} contacts</p>
         {contacts.length ? (
