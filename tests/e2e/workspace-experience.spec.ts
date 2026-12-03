@@ -16,8 +16,8 @@ test("demo workspace supports saved views, inline editing, sidebar and record pr
   await expect(page.getByRole("button", { name: "Expand sidebar" })).toBeVisible();
   await page.getByRole("button", { name: "Expand sidebar" }).click();
   await page.keyboard.press("Control+k");
-  await page.getByRole("textbox", { name: "Search commands" }).fill("companies");
-  await page.getByRole("button", { name: "Companies", exact: true }).click();
+  await page.getByRole("combobox", { name: "Search commands" }).fill("companies");
+  await page.getByRole("option", { name: "Companies", exact: true }).click();
   await expect(page.getByText("50 companies", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Contacts", exact: true }).click();
   await expect(page.getByText("200 contacts", { exact: true })).toBeVisible();

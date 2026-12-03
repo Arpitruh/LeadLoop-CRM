@@ -286,7 +286,8 @@ export default async function LeadsPage({
         </div>
         {leads.length ? (
           <LeadGrid
-            key={c.businessId + query(page)}
+            key={c.businessId + c.user.id + query(page)}
+            preferenceScope={c.businessId + ":" + c.user.id}
             rows={leads}
             currency={business.currencyCode}
             timezone={business.timezone}

@@ -13,7 +13,8 @@ import {
 import { requirePageWorkspace } from "@/lib/page-workspace";
 import { dateBounds } from "@/lib/validation";
 import { Heading, Empty, StagePill, formatMoney, formatDate } from "@/components/ui";
-import DashboardInsights from "@/components/dashboard-insights";
+import { PipelineFunnel, RevenueTrend } from "@/components/dashboard-insights";
+import DashboardLayout from "@/components/dashboard-layout";
 import { stages } from "@/components/ui";
 import { visibleLeadWhere } from "@/lib/lead-service";
 export default async function Dashboard() {
@@ -146,145 +147,161 @@ export default async function Dashboard() {
           </Link>
         }
       />
-      <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        {metrics.map((m) => (
-          <Link href={m.href} key={m.label} className="card p-5 hover:shadow-md transition-shadow">
-            <div className="flex justify-between items-start">
-              <span className={`h-10 w-10 flex items-center justify-center rounded-xl ${m.shade}`}>
-                <m.icon size={19} />
-              </span>
-              <ArrowRight size={17} className="text-slate-300" />
-            </div>
-            <div className="heading text-4xl mt-5">{m.value}</div>
-            <p className="muted text-xs font-bold mt-2">{m.label}</p>
-          </Link>
-        ))}
-      </div>
-      <DashboardInsights
-        funnel={funnel}
-        revenue={revenue}
-        currency={business.currencyCode}
-        paid={paid}
-      />
-      <div className="grid xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-5 mt-6">
-        <div className="card overflow-hidden">
-          <div className="flex items-center justify-between px-6 py-5 border-b border-slate-100">
-            <div>
-              <h2 className="heading text-lg">Upcoming follow-ups</h2>
-              <p className="text-xs muted mt-1">Due or overdue in your workspace</p>
-            </div>
-            <Link href="/tasks" className="text-xs text-teal-700 font-bold flex items-center gap-1">
-              View all <ArrowRight size={15} />
-            </Link>
-          </div>
-          {followUps.length ? (
-            <div className="divide-y divide-slate-100">
-              {followUps.map((t) => (
+      <DashboardLayout
+        preferenceScope={c.businessId + ":" + c.user.id}
+        widgets={{
+          metrics: (
+            <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
+              {metrics.map((m) => (
                 <Link
-                  href={`/leads/${t.leadId}`}
-                  key={t.id}
-                  className="flex items-center gap-4 px-6 py-4 hover:bg-slate-50"
+                  href={m.href}
+                  key={m.label}
+                  className="card p-5 hover:shadow-md transition-shadow"
                 >
-                  <div className="h-10 w-10 rounded-xl bg-amber-50 flex items-center justify-center text-amber-700">
-                    <CalendarDays size={17} />
+                  <div className="flex justify-between items-start">
+                    <span
+                      className={`h-10 w-10 flex items-center justify-center rounded-xl ${m.shade}`}
+                    >
+                      <m.icon size={19} />
+                    </span>
+                    <ArrowRight size={17} className="text-slate-300" />
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-bold text-sm truncate">{t.title}</p>
-                    <p className="text-xs muted mt-1 truncate">
-                      {t.lead.contact.name} · {t.lead.title}
-                    </p>
-                  </div>
-                  <span
-                    className={`text-xs font-bold ${t.dueAt < now ? "text-rose-700" : "text-slate-600"}`}
-                  >
-                    {formatDate(t.dueAt, business.timezone)}
-                  </span>
+                  <div className="heading text-4xl mt-5">{m.value}</div>
+                  <p className="muted text-xs font-bold mt-2">{m.label}</p>
                 </Link>
               ))}
             </div>
-          ) : (
-            <Empty
-              title="You're all caught up"
-              description="No follow-ups due right now. Create a task from any lead."
-            />
-          )}
-        </div>
-        <div className="card p-6">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="text-teal-600" size={20} />
-            <h2 className="heading text-lg">Your sales snapshot</h2>
-          </div>
-          <div className="rounded-xl bg-[#e6f6f1] p-6 mt-5">
-            <p className="text-xs text-teal-800 font-bold">Total value of won leads</p>
-            <p className="heading text-3xl mt-2 text-teal-900">
-              {formatMoney(wonValue._sum.valueMinor, business.currencyCode)}
-            </p>
-            <span className="text-[11px] text-teal-700">Across all closed-won leads</span>
-          </div>
-          <div className="mt-6 space-y-4">
-            <div className="flex justify-between text-sm">
-              <span className="muted flex gap-2 items-center">
-                <UsersRound size={16} /> Unassigned enquiries
-              </span>
-              <strong>{unassigned}</strong>
+          ),
+          funnel: <PipelineFunnel funnel={funnel} />,
+          revenue: <RevenueTrend revenue={revenue} currency={business.currencyCode} paid={paid} />,
+          followups: (
+            <div className="card overflow-hidden">
+              <div className="flex items-center justify-between px-6 py-5 border-b border-slate-100">
+                <div>
+                  <h2 className="heading text-lg">Upcoming follow-ups</h2>
+                  <p className="text-xs muted mt-1">Due or overdue in your workspace</p>
+                </div>
+                <Link
+                  href="/tasks"
+                  className="text-xs text-teal-700 font-bold flex items-center gap-1"
+                >
+                  View all <ArrowRight size={15} />
+                </Link>
+              </div>
+              {followUps.length ? (
+                <div className="divide-y divide-slate-100">
+                  {followUps.map((t) => (
+                    <Link
+                      href={`/leads/${t.leadId}`}
+                      key={t.id}
+                      className="flex items-center gap-4 px-6 py-4 hover:bg-slate-50"
+                    >
+                      <div className="h-10 w-10 rounded-xl bg-amber-50 flex items-center justify-center text-amber-700">
+                        <CalendarDays size={17} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-bold text-sm truncate">{t.title}</p>
+                        <p className="text-xs muted mt-1 truncate">
+                          {t.lead.contact.name} · {t.lead.title}
+                        </p>
+                      </div>
+                      <span
+                        className={`text-xs font-bold ${t.dueAt < now ? "text-rose-700" : "text-slate-600"}`}
+                      >
+                        {formatDate(t.dueAt, business.timezone)}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              ) : (
+                <Empty
+                  title="You're all caught up"
+                  description="No follow-ups due right now. Create a task from any lead."
+                />
+              )}
             </div>
-            <div className="flex justify-between text-sm">
-              <span className="muted flex gap-2 items-center">
-                <TrendingUp size={16} /> Active opportunities
-              </span>
-              <strong>{activeCount}</strong>
+          ),
+          snapshot: (
+            <div className="card p-6">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="text-teal-600" size={20} />
+                <h2 className="heading text-lg">Your sales snapshot</h2>
+              </div>
+              <div className="rounded-xl bg-[#e6f6f1] p-6 mt-5">
+                <p className="text-xs text-teal-800 font-bold">Total value of won leads</p>
+                <p className="heading text-3xl mt-2 text-teal-900">
+                  {formatMoney(wonValue._sum.valueMinor, business.currencyCode)}
+                </p>
+                <span className="text-[11px] text-teal-700">Across all closed-won leads</span>
+              </div>
+              <div className="mt-6 space-y-4">
+                <div className="flex justify-between text-sm">
+                  <span className="muted flex gap-2 items-center">
+                    <UsersRound size={16} /> Unassigned enquiries
+                  </span>
+                  <strong>{unassigned}</strong>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="muted flex gap-2 items-center">
+                    <TrendingUp size={16} /> Active opportunities
+                  </span>
+                  <strong>{activeCount}</strong>
+                </div>
+              </div>
+              <Link href="/reports" className="btn btn-secondary w-full mt-7">
+                Explore reports <ArrowRight size={15} />
+              </Link>
             </div>
-          </div>
-          <Link href="/reports" className="btn btn-secondary w-full mt-7">
-            Explore reports <ArrowRight size={15} />
-          </Link>
-        </div>
-      </div>
-      <section className="card overflow-hidden mt-6">
-        <div className="flex justify-between items-center px-6 py-5 border-b border-slate-100">
-          <h2 className="heading text-lg">Recently added leads</h2>
-          <Link href="/leads" className="text-xs font-bold text-teal-700">
-            See all leads <ArrowRight size={15} className="inline" />
-          </Link>
-        </div>
-        {recent.length ? (
-          <div className="overflow-auto">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Contact</th>
-                  <th>Opportunity</th>
-                  <th>Stage</th>
-                  <th>Added</th>
-                </tr>
-              </thead>
-              <tbody>
-                {recent.map((l) => (
-                  <tr key={l.id}>
-                    <td>
-                      <Link href={`/leads/${l.id}`} className="font-bold hover:text-teal-700">
-                        {l.contact.name}
-                      </Link>
-                    </td>
-                    <td>{l.title}</td>
-                    <td>
-                      <StagePill stage={l.stage} />
-                    </td>
-                    <td className="muted">{formatDate(l.createdAt, business.timezone)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <Empty
-            title="No leads yet"
-            description="Add your first lead to populate your dashboard."
-            href="/leads/new"
-            label="Add a lead"
-          />
-        )}
-      </section>
+          ),
+          recent: (
+            <section className="card overflow-hidden">
+              <div className="flex justify-between items-center px-6 py-5 border-b border-slate-100">
+                <h2 className="heading text-lg">Recently added leads</h2>
+                <Link href="/leads" className="text-xs font-bold text-teal-700">
+                  See all leads <ArrowRight size={15} className="inline" />
+                </Link>
+              </div>
+              {recent.length ? (
+                <div className="overflow-auto">
+                  <table className="table">
+                    <thead>
+                      <tr>
+                        <th>Contact</th>
+                        <th>Opportunity</th>
+                        <th>Stage</th>
+                        <th>Added</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {recent.map((l) => (
+                        <tr key={l.id}>
+                          <td>
+                            <Link href={`/leads/${l.id}`} className="font-bold hover:text-teal-700">
+                              {l.contact.name}
+                            </Link>
+                          </td>
+                          <td>{l.title}</td>
+                          <td>
+                            <StagePill stage={l.stage} />
+                          </td>
+                          <td className="muted">{formatDate(l.createdAt, business.timezone)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <Empty
+                  title="No leads yet"
+                  description="Add your first lead to populate your dashboard."
+                  href="/leads/new"
+                  label="Add a lead"
+                />
+              )}
+            </section>
+          ),
+        }}
+      />
     </>
   );
 }

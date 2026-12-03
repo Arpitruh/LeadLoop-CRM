@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { Building2 } from "lucide-react";
 import { requirePageWorkspace } from "@/lib/page-workspace";
 import { hasCapability } from "@/lib/permissions";
@@ -6,14 +7,16 @@ import { Empty, Heading } from "@/components/ui";
 export default async function CompaniesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; record?: string }>;
 }) {
   const c = await requirePageWorkspace();
   if (!hasCapability(c.role, "readAll")) notFound();
-  const q = ((await searchParams).q ?? "").slice(0, 100);
+  const p = await searchParams;
+  const q = (p.q ?? "").slice(0, 100);
   const companies = await c.db.company.findMany({
     where: {
       businessId: c.businessId,
+      ...(typeof p.record === "string" ? { id: p.record.slice(0, 200) } : {}),
       ...(q ? { name: { contains: q, mode: "insensitive" as const } } : {}),
     },
     include: { _count: { select: { contacts: true } } },
@@ -33,6 +36,11 @@ export default async function CompaniesPage({
         />
         <button className="btn btn-secondary">Search</button>
       </form>
+      {p.record && (
+        <Link className="btn btn-secondary mb-4" href="/companies">
+          Show all companies
+        </Link>
+      )}
       <div className="card overflow-hidden">
         <p className="p-4 muted">{companies.length} companies</p>
         {companies.length ? (

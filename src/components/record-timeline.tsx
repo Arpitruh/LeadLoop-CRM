@@ -54,7 +54,7 @@ export default function RecordTimeline({
   return items.length ? (
     <ol className="record-timeline">
       {items.map((item) => (
-        <li key={item.key}>
+        <li key={item.key} id={item.key} className="timeline-target">
           <span className="timeline-icon">
             <item.icon size={15} />
           </span>

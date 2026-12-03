@@ -151,6 +151,86 @@ afterAll(async () => {
 });
 
 describe("workspace isolation and business workflows", () => {
+  it("searches the active workspace without exposing unassigned, archived or other-tenant leads and notes", async () => {
+    const marker = "SearchVerification-" + run;
+    const makeLead = async (
+      businessId: string,
+      userId: string,
+      assignedToId: string,
+      suffix: string,
+    ) =>
+      createLeadRecord({
+        businessId,
+        userId,
+        currencyCode: "INR",
+        input: createLeadSchema.parse({
+          name: marker + " " + suffix,
+          email: suffix + "-" + run + "@example.test",
+          title: marker + " " + suffix,
+          source: "REFERRAL",
+          assignedToId,
+        }),
+      });
+    const assigned = await makeLead(aId, ownerA, staffA, "assigned");
+    const other = await makeLead(aId, ownerA, staffB, "other");
+    const archived = await makeLead(aId, ownerA, staffA, "archived");
+    const foreign = await makeLead(bId, ownerB, ownerB, "foreign");
+    try {
+      const notes = await Promise.all(
+        [assigned, other, archived, foreign].map((lead, i) =>
+          prisma.note.create({
+            data: {
+              businessId: i === 3 ? bId : aId,
+              leadId: lead.id,
+              authorId: i === 3 ? ownerB : ownerA,
+              body: marker + " note " + i,
+            },
+          }),
+        ),
+      );
+      await prisma.lead.update({ where: { id: archived.id }, data: { deletedAt: new Date() } });
+      const { POST } = await import("@/app/api/v1/search/route");
+      select(aId, staffA);
+      const res = await POST(makeRequest("/api/v1/search", "POST", { query: marker }));
+      expect(res.status).toBe(200);
+      expect(res.headers.get("Cache-Control")).toBe("private, no-store");
+      expect((await res.json()).data.map((item: { id: string }) => item.id).sort()).toEqual(
+        [assigned.id, notes[0].id].sort(),
+      );
+      select(aId, ownerA);
+      const results = (
+        await (await POST(makeRequest("/api/v1/search", "POST", { query: marker }))).json()
+      ).data;
+      expect(
+        results
+          .filter((item: { kind: string }) => item.kind === "lead")
+          .map((item: { id: string }) => item.id)
+          .sort(),
+      ).toEqual([assigned.id, other.id].sort());
+      expect(
+        results
+          .filter((item: { kind: string }) => item.kind === "note")
+          .map((item: { id: string }) => item.id)
+          .sort(),
+      ).toEqual([notes[0].id, notes[1].id].sort());
+      expect(results.some((item: { label: string }) => item.label.includes("foreign"))).toBe(false);
+      expect(
+        (await (await POST(makeRequest("/api/v1/search", "POST", { query: "%%" }))).json()).data,
+      ).toEqual([]);
+      expect(
+        (await POST(makeRequest("/api/v1/search", "POST", { query: "x".repeat(101) }))).status,
+      ).toBe(400);
+    } finally {
+      await prisma.lead.deleteMany({
+        where: { id: { in: [assigned.id, other.id, archived.id, foreign.id] } },
+      });
+      await prisma.contact.deleteMany({
+        where: { name: { startsWith: marker }, businessId: { in: [aId, bId] } },
+      });
+      select(aId, ownerA);
+    }
+  });
+
   it("lists only leads belonging to the active tenant", async () => {
     select(aId, ownerA);
     const response = await listLeads(makeRequest("/api/v1/leads"));
