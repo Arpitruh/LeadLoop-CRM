@@ -45,6 +45,8 @@ const tables = [
   "Membership",
   "Invitation",
   "Contact",
+  "Company",
+  "SavedView",
   "Lead",
   "LeadTask",
   "Note",

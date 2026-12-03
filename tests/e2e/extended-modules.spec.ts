@@ -51,9 +51,11 @@ test("demo opens each extended module with fictional records and protected billi
   await expect(page.getByRole("heading", { name: /matching leads/ })).toBeVisible();
   await page.getByRole("button", { name: "Analyze sales pipeline" }).click();
   await expect(page.getByRole("heading", { name: "Sales forecast" })).toBeVisible();
-  await expect(page.getByText("Scored 100 of 110 open leads", { exact: false })).toBeVisible();
+  await expect(page.getByText("Scored 110 of 110 open leads", { exact: false })).toBeVisible();
   await page.getByLabel("Search scored leads").fill("Website redesign");
-  await page.getByRole("button", { name: "Review assistant for Website redesign" }).click();
+  await page
+    .getByRole("button", { name: "Review assistant for Website redesign", exact: true })
+    .click();
   await expect(
     page.getByRole("heading", { name: "Lead assistant: Website redesign" }),
   ).toBeVisible();
@@ -92,7 +94,7 @@ test("demo opens each extended module with fictional records and protected billi
   await page.getByLabel("Lead source", { exact: true }).selectOption("REFERRAL");
   await page.getByRole("button", { name: "Run report" }).click();
   await expect(page.getByText("Matching leads", { exact: true }).locator("..")).toContainText(
-    /\d+/,
+    /[1-9]\d*/,
   );
   for (const width of [320, 375, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
