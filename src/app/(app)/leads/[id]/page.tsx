@@ -187,7 +187,15 @@ export default async function LeadPage({
             )}
           </section>
           <section className="card p-6">
-            <h2 className="heading text-lg mb-5">Record timeline</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
+              <h2 className="heading text-lg">Record timeline</h2>
+              <Link
+                href={"/communications?lead=" + encodeURIComponent(lead.id)}
+                className="btn btn-secondary text-xs"
+              >
+                <Mail size={15} /> Conversations
+              </Link>
+            </div>
             <RecordTimeline
               notes={focusedNote ? [...lead.notes, focusedNote] : lead.notes}
               events={lead.events}

@@ -61,6 +61,7 @@ const tables = [
   "AutomationRule",
   "AutomationRun",
   "Communication",
+  "CommunicationReceipt",
   "Product",
   "SalesDocument",
   "WorkspaceSubscription",

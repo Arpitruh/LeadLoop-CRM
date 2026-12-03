@@ -229,6 +229,29 @@ export async function createDemo() {
           },
         ],
       });
+      await tx.communication.createMany({
+        data: Array.from({ length: 18 }, (_, i) => ({
+          businessId,
+          actorId: userId,
+          leadId: `${businessId}-lead-${i + 8}`,
+          channel: (["EMAIL", "WHATSAPP", "CALL", "MEETING"] as const)[i % 4],
+          direction: i % 3 === 0 ? "INBOUND" : "OUTBOUND",
+          subject: [
+            "Proposal review",
+            "Confirm appointment",
+            "Customer check-in",
+            "Discovery meeting",
+          ][i % 4],
+          body: [
+            "Sample inquiry: can we arrange time to discuss the proposal?",
+            "Sample follow-up: reviewed the next steps and agreed to reconnect.",
+            "Sample conversation: customer confirmed their preferred schedule.",
+            "Sample update: discussed priorities and confirmed the next milestone.",
+          ][i % 4],
+          status: i % 7 === 1 && i % 3 !== 0 ? "DRAFT" : "LOGGED",
+          createdAt: new Date(now.getTime() - (i + 2) * 86400000),
+        })),
+      });
       const metricHour = (offset: number) =>
         new Date(Math.floor(now.getTime() / 3600000) * 3600000 - offset * 3600000);
       await tx.apiMetricHour.createMany({

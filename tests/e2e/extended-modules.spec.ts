@@ -17,24 +17,26 @@ test("demo opens each extended module with fictional records and protected billi
   await expect(page.getByRole("button", { name: "Create rule" })).toBeDisabled();
   await page.getByRole("link", { name: "Communications", exact: true }).click();
   await expect(page.getByText("Follow-up draft", { exact: false }).first()).toBeVisible();
+  await page.locator(".inbox-row").filter({ hasText: "Project brief · sample" }).click();
+  const thread = page.getByRole("dialog", { name: "Conversation details" });
+  await expect(thread.getByText("Project brief · sample", { exact: true })).toBeVisible();
+  await expect(thread.getByText("Re: Project brief · sample", { exact: true })).toBeVisible();
   await expect(
-    page.getByText("Attachment: sample-project-brief.pdf", { exact: false }),
+    thread.getByText("Attachment: sample-project-brief.pdf", { exact: false }),
   ).toBeVisible();
+  await expect(thread.getByText("Follow-up draft", { exact: false })).toHaveCount(0);
+  await thread.getByRole("button", { name: "Close conversation" }).click();
+  await page
+    .locator(".inbox-row")
+    .filter({ hasText: "discovery appointment is confirmed" })
+    .click();
   await expect(
-    page.getByText("Template: appointment_confirmation", { exact: false }),
+    thread.getByText("Template: appointment_confirmation", { exact: false }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "View email thread" }).first().click();
-  await expect(page.getByText("Project brief · sample · INBOUND", { exact: true })).toBeVisible();
-  await expect(
-    page.getByText("Re: Project brief · sample · INBOUND", { exact: true }),
-  ).toBeVisible();
-  await expect(page.getByText("Follow-up draft", { exact: false })).toHaveCount(0);
-  await page.getByRole("button", { name: "Clear thread filter" }).click();
+  await thread.getByRole("button", { name: "Close conversation" }).click();
   await page.getByLabel("Search conversations").fill("delivery milestone");
-  await expect(
-    page.getByText("Re: Project brief · sample · INBOUND", { exact: true }),
-  ).toBeVisible();
-  await expect(page.getByText("Project brief · sample · INBOUND", { exact: true })).toHaveCount(0);
+  await expect(page.locator(".inbox-row")).toHaveCount(1);
+  await expect(page.locator(".inbox-row").first()).toContainText("Re: Project brief · sample");
   const originalViewport = page.viewportSize()!;
   for (const width of [320, 375, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });

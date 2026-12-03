@@ -21,6 +21,13 @@ The workspace experience includes compact light/dark themes, a collapsible sideb
 - Open **Calendar** for month, week or agenda views, filter follow-ups, or create, reschedule, complete and reopen them. Authorized managers can view the team calendar; staff see their own permitted tasks. Dates and scheduling use the workspace time zone.
 - Browser reminders remain opt-in under Mobile. The calendar uses LeadLoop follow-ups; it does not sync with external calendars.
 
+### Communication hub
+
+- Search and filter email, WhatsApp, calls and meetings across accessible leads. The inbox groups imported Gmail threads and lead-channel conversations, and loads 80 matching records per page.
+- Open a thread in the side panel, mark inbound messages read/unread for your own account, save and edit your drafts, log a reply, or queue a consent-checked outbound email when delivery is configured. Queued emails can be cancelled before worker claim. The composer scrolls independently and can expand.
+- Gmail sync imports labeled inbound text and attachment summaries only. Linked CRM replies stay visible with the imported thread; outbound email uses the existing Notification Service as a separate message, not a native Gmail thread send. Attachment upload/download is not supported.
+- The demo contains fictional conversation history and allows draft edits and manual logging, but cannot send external messages.
+
 ### Workspace preview
 
 ![LeadLoop workspace tour showing the actual CRM screens](public/portfolio/workspace-tour.gif)

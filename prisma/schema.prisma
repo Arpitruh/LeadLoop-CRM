@@ -164,6 +164,7 @@ model Membership {
   user                     User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
   pushDevices              PushDevice[]
   taskNotificationReceipts TaskNotificationReceipt[]
+  communicationReceipts    CommunicationReceipt[]
 
   @@unique([businessId, userId])
   @@index([userId])
@@ -481,6 +482,7 @@ model Communication {
   provider          String?
   providerMessageId String?
   providerThreadId  String?
+  linkedThreadId    String?
   providerMetadata  Json?
   providerTimestamp DateTime?
   providerStatusAt  DateTime?
@@ -489,15 +491,33 @@ model Communication {
   nextAttemptAt     DateTime?
   leaseExpiresAt    DateTime?
   createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @default(now()) @updatedAt
   business          Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
   lead              Lead      @relation(fields: [businessId, leadId], references: [businessId, id], onDelete: Cascade)
 
+  receipts CommunicationReceipt[]
+
+  @@unique([businessId, id])
   @@unique([businessId, provider, providerMessageId])
   @@unique([businessId, requestId])
   @@index([businessId, leadId, createdAt])
   @@index([status, nextAttemptAt])
   @@index([businessId, provider, status, providerStatusAt])
   @@index([businessId, leadId, providerThreadId])
+  @@index([businessId, leadId, channel, linkedThreadId, createdAt], map: "Communication_thread_lookup_idx")
+  @@index([businessId, createdAt, id])
+}
+
+model CommunicationReceipt {
+  businessId      String
+  userId          String
+  communicationId String
+  readAt          DateTime      @default(now())
+  membership      Membership    @relation(fields: [businessId, userId], references: [businessId, userId], onDelete: Cascade)
+  communication   Communication @relation(fields: [businessId, communicationId], references: [businessId, id], onDelete: Cascade)
+
+  @@id([businessId, userId, communicationId])
+  @@index([businessId, communicationId])
 }
 
 model Product {

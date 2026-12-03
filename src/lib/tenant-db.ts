@@ -23,6 +23,7 @@ export const tenantTables = [
   "AutomationRule",
   "AutomationRun",
   "Communication",
+  "CommunicationReceipt",
   "Product",
   "SalesDocument",
   "WorkspaceSubscription",

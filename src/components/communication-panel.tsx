@@ -3,7 +3,10 @@ import { GlassSelect } from "@/components/glass-select";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { RefreshCw, Mail, MessageSquare, CheckCircle2 } from "lucide-react";
-import CommunicationRecord, { type RecordView } from "./communication-record";
+import CommunicationInbox from "./communication-inbox";
+import { type InboxPage } from "@/lib/communication-inbox";
+import { wallTimeToUtc } from "@/lib/calendar";
+import { Plus, X } from "lucide-react";
 type Lead = {
   id: string;
   title: string;
@@ -19,7 +22,9 @@ type Template = {
 const channels = ["EMAIL", "CALL", "WHATSAPP", "MEETING"];
 export default function CommunicationPanel({
   leads,
-  records,
+  initial,
+  leadFilter,
+  timezone,
   canSend,
   canWhatsApp,
   canGmail,
@@ -28,7 +33,9 @@ export default function CommunicationPanel({
   canManageConsent,
 }: {
   leads: Lead[];
-  records: RecordView[];
+  initial: InboxPage;
+  leadFilter?: string;
+  timezone: string;
   canSend: boolean;
   canWhatsApp: boolean;
   canGmail: boolean;
@@ -36,7 +43,9 @@ export default function CommunicationPanel({
   canTemplates: boolean;
   canManageConsent: boolean;
 }) {
-  const [leadId, setLead] = useState(leads[0]?.id ?? ""),
+  const [leadId, setLead] = useState(
+      leads.find((l) => l.id === leadFilter)?.id ?? leads[0]?.id ?? "",
+    ),
     [channel, setChannel] = useState("EMAIL"),
     [direction, setDirection] = useState("OUTBOUND"),
     [subject, setSubject] = useState(""),
@@ -46,31 +55,19 @@ export default function CommunicationPanel({
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [message, setMessage] = useState(""),
-    [filter, setFilter] = useState("ALL"),
     [nextPage, setNextPage] = useState<string | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [refreshVersion, setRefreshVersion] = useState(0);
   const router = useRouter(),
     retry = useRef<{ key: string; id: string } | null>(null);
   const [templates, setTemplates] = useState<Template[]>([]),
     [catalogLoaded, setCatalogLoaded] = useState(false),
     [templateKey, setTemplateKey] = useState(""),
     [parameters, setParameters] = useState<string[]>([]),
-    [consentSource, setConsentSource] = useState(""),
-    [search, setSearch] = useState(""),
-    [thread, setThread] = useState<{ leadId: string; id: string } | null>(null);
+    [consentSource, setConsentSource] = useState("");
   const selectedLead = leads.find((l) => l.id === leadId),
     selectedTemplate = templates.find((t) => t.name + ":" + t.language === templateKey);
   const templateMode = status === "SEND_TEMPLATE";
-  const query = search.trim().toLowerCase();
-  const visible = records.filter(
-    (r) =>
-      (filter === "ALL" || r.channel === filter) &&
-      (!thread ||
-        (r.leadId === thread.leadId &&
-          r.providerThreadId === thread.id &&
-          r.provider === "GMAIL")) &&
-      (!query || [r.subject, r.body, r.lead.title].join(" ").toLowerCase().includes(query)),
-  );
-
   const canQueue = canSend && channel === "EMAIL" && direction === "OUTBOUND";
   const canReply = canWhatsApp && channel === "WHATSAPP" && direction === "OUTBOUND";
   async function run(path: string, data: unknown, method = "POST") {
@@ -126,6 +123,7 @@ export default function CommunicationPanel({
     setMessage("");
     try {
       await work();
+      setRefreshVersion((v) => v + 1);
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to complete request");
@@ -179,6 +177,8 @@ export default function CommunicationPanel({
         );
         retry.current = null;
       } else {
+        const plannedAt = schedule ? wallTimeToUtc(schedule, timezone) : undefined;
+        if (schedule && !plannedAt) throw Error("Choose a valid time in the workspace time zone.");
         await run("/api/v1/communications", {
           leadId,
           channel,
@@ -186,7 +186,7 @@ export default function CommunicationPanel({
           subject,
           body,
           status,
-          scheduledAt: schedule ? new Date(schedule).toISOString() : undefined,
+          scheduledAt: plannedAt,
         });
         setMessage(
           status === "QUEUED"
@@ -198,6 +198,7 @@ export default function CommunicationPanel({
       setSubject("");
       setSchedule("");
       if (templateMode) chooseTemplate("");
+      dialog.current?.close();
     });
   }
   function sync(kind: "gmail" | "delivery", more = false) {
@@ -216,61 +217,78 @@ export default function CommunicationPanel({
   }
   return (
     <div className="space-y-5">
-      <section className="grid gap-3 md:grid-cols-3">
-        <div className="card p-4">
-          <div className="flex items-center gap-2 font-semibold">
-            <Mail size={18} className="text-teal-700" /> Email delivery
-          </div>
-          <p className="muted text-xs mt-2">
-            {canSend ? "Notification transport configured" : "Manual logging available"}
-          </p>
-          {canRefresh && (
-            <button
-              className="btn btn-secondary mt-3"
-              disabled={busy}
-              onClick={() => sync("delivery")}
-            >
-              <RefreshCw size={15} /> Refresh statuses
-            </button>
-          )}
-        </div>
-        <div className="card p-4">
-          <div className="flex items-center gap-2 font-semibold">
-            <MessageSquare size={18} className="text-teal-700" /> WhatsApp Business
-          </div>
-          <p className="muted text-xs mt-2">
-            {canWhatsApp
-              ? "Cloud API connected. 24-hour replies and approved utility templates when configured."
-              : "Manual logging; Cloud API not configured"}
-          </p>
-        </div>
-        <div className="card p-4">
-          <div className="flex items-center gap-2 font-semibold">
-            <CheckCircle2 size={18} className="text-teal-700" /> Gmail inbox
-          </div>
-          <p className="muted text-xs mt-2">
-            {canGmail
-              ? "Sync labeled inbound text, email threads and attachment names to matching leads."
-              : "Owner-managed Gmail sync is not available."}
-          </p>
-          {canGmail && (
-            <div className="flex flex-wrap gap-2 mt-3">
-              <button className="btn btn-secondary" disabled={busy} onClick={() => sync("gmail")}>
-                Sync latest
-              </button>
-              {nextPage && (
-                <button
-                  className="btn btn-secondary"
-                  disabled={busy}
-                  onClick={() => sync("gmail", true)}
-                >
-                  Next page
-                </button>
-              )}
+      <div className="flex justify-end">
+        <button className="btn btn-primary" onClick={() => dialog.current?.showModal()}>
+          <Plus size={16} /> Compose message
+        </button>
+      </div>
+      <CommunicationInbox
+        initial={initial}
+        leadFilter={leadFilter}
+        timezone={timezone}
+        canSend={canSend}
+        refreshVersion={refreshVersion}
+      />
+      <details className="card p-3">
+        <summary className="cursor-pointer text-sm font-semibold">
+          Connected channels &amp; delivery
+        </summary>
+        <section className="grid gap-3 md:grid-cols-3 mt-3">
+          <div className="card p-4">
+            <div className="flex items-center gap-2 font-semibold">
+              <Mail size={18} className="text-teal-700" /> Email delivery
             </div>
-          )}
-        </div>
-      </section>
+            <p className="muted text-xs mt-2">
+              {canSend ? "Notification transport configured" : "Manual logging available"}
+            </p>
+            {canRefresh && (
+              <button
+                className="btn btn-secondary mt-3"
+                disabled={busy}
+                onClick={() => sync("delivery")}
+              >
+                <RefreshCw size={15} /> Refresh statuses
+              </button>
+            )}
+          </div>
+          <div className="card p-4">
+            <div className="flex items-center gap-2 font-semibold">
+              <MessageSquare size={18} className="text-teal-700" /> WhatsApp Business
+            </div>
+            <p className="muted text-xs mt-2">
+              {canWhatsApp
+                ? "Cloud API connected. 24-hour replies and approved utility templates when configured."
+                : "Manual logging; Cloud API not configured"}
+            </p>
+          </div>
+          <div className="card p-4">
+            <div className="flex items-center gap-2 font-semibold">
+              <CheckCircle2 size={18} className="text-teal-700" /> Gmail inbox
+            </div>
+            <p className="muted text-xs mt-2">
+              {canGmail
+                ? "Sync labeled inbound text, email threads and attachment names to matching leads."
+                : "Owner-managed Gmail sync is not available."}
+            </p>
+            {canGmail && (
+              <div className="flex flex-wrap gap-2 mt-3">
+                <button className="btn btn-secondary" disabled={busy} onClick={() => sync("gmail")}>
+                  Sync latest
+                </button>
+                {nextPage && (
+                  <button
+                    className="btn btn-secondary"
+                    disabled={busy}
+                    onClick={() => sync("gmail", true)}
+                  >
+                    Next page
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        </section>
+      </details>
       {message && (
         <p role="status" className="rounded-lg bg-teal-50 text-teal-800 p-3 text-sm">
           {message}
@@ -281,313 +299,282 @@ export default function CommunicationPanel({
           {error}
         </p>
       )}
-      <section className="card p-5">
-        <h2 className="heading text-lg">Log a conversation or send a message</h2>
-        <p className="muted text-xs mt-2">
-          Save manual conversations, drafts, consent-checked email or WhatsApp replies. Only
-          configured transports can send.
-        </p>
-        <form className="grid sm:grid-cols-2 gap-3 mt-4" onSubmit={submit}>
-          <label className="text-sm font-bold">
-            Lead
-            <GlassSelect
-              className="field"
-              required
-              value={leadId}
-              disabled={busy}
-              onValueChange={(nextValue) => {
-                setLead(nextValue);
-                setConsentSource("");
-              }}
-            >
-              <option value="">Select a lead</option>
-              {leads.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.contact.name} · {l.title}
-                </option>
-              ))}
-            </GlassSelect>
-          </label>
-          <label className="text-sm font-bold">
-            Channel
-            <GlassSelect
-              className="field"
-              disabled={busy}
-              value={channel}
-              onValueChange={(nextValue) => changeChannel(nextValue)}
-            >
-              {channels.map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </GlassSelect>
-          </label>
-          <label className="text-sm font-bold">
-            Direction
-            <GlassSelect
-              className="field"
-              value={direction}
-              disabled={busy}
-              onValueChange={(nextValue) => changeDirection(nextValue)}
-            >
-              <option>OUTBOUND</option>
-              <option>INBOUND</option>
-            </GlassSelect>
-          </label>
-          <label className="text-sm font-bold">
-            Status
-            <GlassSelect
-              className="field"
-              value={status}
-              disabled={busy}
-              onValueChange={(nextValue) => setStatus(nextValue)}
-            >
-              <option value="LOGGED">Logged</option>
-              <option value="DRAFT">Draft</option>
-              {canQueue && <option value="QUEUED">Queue email for delivery</option>}
-              {canReply && <option value="SEND_WHATSAPP">Send WhatsApp reply</option>}
-              {canReply && canTemplates && (
-                <option value="SEND_TEMPLATE">Send approved WhatsApp template</option>
-              )}
-            </GlassSelect>
-          </label>
-          {status !== "SEND_WHATSAPP" && !templateMode && (
-            <>
-              <label className="text-sm font-bold">
-                Subject
-                <input
-                  className="field"
-                  value={subject}
-                  maxLength={180}
-                  disabled={busy}
-                  onChange={(e) => setSubject(e.target.value)}
-                />
-              </label>
-              <label className="text-sm font-bold">
-                Planned time
-                <input
-                  className="field"
-                  type="datetime-local"
-                  value={schedule}
-                  disabled={busy}
-                  onChange={(e) => setSchedule(e.target.value)}
-                />
-              </label>
-            </>
-          )}
-          {status === "SEND_WHATSAPP" && (
-            <p className="text-xs muted sm:col-span-2">
-              A verified inbound message in the last 24 hours and contact consent are required.
-              Outside this window use an approved utility template with explicit opt-in.
+      <dialog
+        className="communication-compose glass-dialog"
+        ref={dialog}
+        aria-labelledby="compose-title"
+      >
+        <div className="communication-dialog-header">
+          <h2 className="heading text-lg" id="compose-title">
+            Compose message
+          </h2>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Close composer"
+            onClick={() => dialog.current?.close()}
+          >
+            <X size={20} />
+          </button>
+        </div>
+        <section className="p-5">
+          <h3 className="heading text-sm">Log a conversation or send a message</h3>
+          <p className="muted text-xs mt-2">
+            Save manual conversations, drafts, consent-checked email or WhatsApp replies. Only
+            configured transports can send.
+          </p>
+          {error && (
+            <p role="alert" className="text-sm text-rose-700 mt-2">
+              {error}
             </p>
           )}
-          {templateMode && (
-            <div className="sm:col-span-2 space-y-3 rounded-lg border p-4">
-              <p className="text-sm font-semibold">Approved utility template</p>
-              <p className="muted text-xs">
-                Only body-only positional utility templates verified by Meta are shown. A separate
-                WhatsApp opt-in is required.
-              </p>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                disabled={busy}
-                onClick={() => void loadTemplates()}
-              >
-                {catalogLoaded ? "Refresh templates" : "Load approved templates"}
-              </button>
-              {catalogLoaded && !templates.length && (
-                <p className="muted text-sm">No supported approved templates found.</p>
-              )}
-              {templates.length > 0 && (
-                <label className="block text-sm font-bold">
-                  Template
-                  <GlassSelect
-                    className="field"
-                    required
-                    value={templateKey}
-                    disabled={busy}
-                    onValueChange={(nextValue) => chooseTemplate(nextValue)}
-                  >
-                    <option value="">Choose template</option>
-                    {templates.map((t) => (
-                      <option key={t.name + ":" + t.language} value={t.name + ":" + t.language}>
-                        {t.name} · {t.language}
-                      </option>
-                    ))}
-                  </GlassSelect>
-                </label>
-              )}
-              {selectedTemplate && (
-                <>
-                  <div className="grid sm:grid-cols-2 gap-2">
-                    {parameters.map((p, i) => (
-                      <label key={i} className="text-sm font-bold">
-                        Parameter {i + 1}
-                        <input
-                          className="field"
-                          required
-                          maxLength={200}
-                          value={p}
-                          disabled={busy}
-                          onChange={(e) =>
-                            setParameters((old) =>
-                              old.map((x, n) => (n === i ? e.target.value : x)),
-                            )
-                          }
-                        />
-                      </label>
-                    ))}
-                  </div>
-                  <p className="whitespace-pre-wrap break-words rounded-lg bg-teal-50 p-3 text-sm">
-                    {selectedTemplate.body.replace(
-                      /\{\{(\d+)\}\}/g,
-                      (_, n) => parameters[Number(n) - 1] || "[" + n + "]",
-                    )}
-                  </p>
-                </>
-              )}
-              <p className="text-xs font-semibold">
-                {selectedLead?.contact.templateConsent
-                  ? "WhatsApp opt-in recorded"
-                  : "WhatsApp opt-in missing — sending blocked"}
-              </p>
-            </div>
-          )}
-          {!templateMode && (
-            <label className="text-sm font-bold sm:col-span-2">
-              Message / notes
-              <textarea
+          <form className="grid sm:grid-cols-2 gap-3 mt-4" onSubmit={submit}>
+            <label className="text-sm font-bold">
+              Lead
+              <GlassSelect
                 className="field"
                 required
-                rows={4}
-                maxLength={4000}
-                value={body}
+                value={leadId}
                 disabled={busy}
-                onChange={(e) => setBody(e.target.value)}
-              />
-            </label>
-          )}
-          <button
-            className="btn btn-primary"
-            disabled={
-              busy ||
-              !leadId ||
-              (templateMode &&
-                (!selectedLead?.contact.templateConsent ||
-                  !selectedTemplate ||
-                  parameters.some((p) => !p.trim())))
-            }
-          >
-            {busy
-              ? "Working…"
-              : templateMode
-                ? "Send template"
-                : status === "SEND_WHATSAPP"
-                  ? "Send reply"
-                  : "Save communication"}
-          </button>
-        </form>
-        {canManageConsent && selectedLead?.contact.hasPhone && (
-          <div className="mt-5 border-t pt-4 space-y-2">
-            <h3 className="font-semibold text-sm">WhatsApp contact permission</h3>
-            <p className="muted text-xs">
-              Owner-only: record a customer&apos;s explicit opt-in, not implied consent. Phone
-              changes and opt-outs revoke it.
-            </p>
-            {selectedLead.contact.templateConsent ? (
-              <button
-                type="button"
-                className="btn btn-secondary"
-                disabled={busy}
-                onClick={() => void setOptIn(false)}
+                onValueChange={(nextValue) => {
+                  setLead(nextValue);
+                  setConsentSource("");
+                }}
               >
-                Revoke WhatsApp opt-in
-              </button>
-            ) : (
+                <option value="">Select a lead</option>
+                {leads.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.contact.name} · {l.title}
+                  </option>
+                ))}
+              </GlassSelect>
+            </label>
+            <label className="text-sm font-bold">
+              Channel
+              <GlassSelect
+                className="field"
+                disabled={busy}
+                value={channel}
+                onValueChange={(nextValue) => changeChannel(nextValue)}
+              >
+                {channels.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </GlassSelect>
+            </label>
+            <label className="text-sm font-bold">
+              Direction
+              <GlassSelect
+                className="field"
+                value={direction}
+                disabled={busy}
+                onValueChange={(nextValue) => changeDirection(nextValue)}
+              >
+                <option>OUTBOUND</option>
+                <option>INBOUND</option>
+              </GlassSelect>
+            </label>
+            <label className="text-sm font-bold">
+              Status
+              <GlassSelect
+                className="field"
+                value={status}
+                disabled={busy}
+                onValueChange={(nextValue) => setStatus(nextValue)}
+              >
+                <option value="LOGGED">Logged</option>
+                <option value="DRAFT">Draft</option>
+                {canQueue && <option value="QUEUED">Queue email for delivery</option>}
+                {canReply && <option value="SEND_WHATSAPP">Send WhatsApp reply</option>}
+                {canReply && canTemplates && (
+                  <option value="SEND_TEMPLATE">Send approved WhatsApp template</option>
+                )}
+              </GlassSelect>
+            </label>
+            {status !== "SEND_WHATSAPP" && !templateMode && (
               <>
-                <label className="text-sm block">
-                  Opt-in evidence / source
+                <label className="text-sm font-bold">
+                  Subject
                   <input
                     className="field"
-                    value={consentSource}
-                    maxLength={160}
-                    disabled={busy || !selectedLead.contact.consentEligible}
-                    onChange={(e) => setConsentSource(e.target.value)}
-                    placeholder="e.g. Signed form dated 28 Nov"
+                    value={subject}
+                    maxLength={180}
+                    disabled={busy}
+                    onChange={(e) => setSubject(e.target.value)}
                   />
                 </label>
+                <label className="text-sm font-bold">
+                  Planned time ({timezone})
+                  <input
+                    className="field"
+                    type="datetime-local"
+                    value={schedule}
+                    disabled={busy}
+                    onChange={(e) => setSchedule(e.target.value)}
+                  />
+                </label>
+              </>
+            )}
+            {status === "SEND_WHATSAPP" && (
+              <p className="text-xs muted sm:col-span-2">
+                A verified inbound message in the last 24 hours and contact consent are required.
+                Outside this window use an approved utility template with explicit opt-in.
+              </p>
+            )}
+            {templateMode && (
+              <div className="sm:col-span-2 space-y-3 rounded-lg border p-4">
+                <p className="text-sm font-semibold">Approved utility template</p>
+                <p className="muted text-xs">
+                  Only body-only positional utility templates verified by Meta are shown. A separate
+                  WhatsApp opt-in is required.
+                </p>
                 <button
                   type="button"
                   className="btn btn-secondary"
-                  disabled={
-                    busy || !selectedLead.contact.consentEligible || consentSource.trim().length < 5
-                  }
-                  onClick={() => void setOptIn(true)}
+                  disabled={busy}
+                  onClick={() => void loadTemplates()}
                 >
-                  Record explicit opt-in
+                  {catalogLoaded ? "Refresh templates" : "Load approved templates"}
                 </button>
-              </>
+                {catalogLoaded && !templates.length && (
+                  <p className="muted text-sm">No supported approved templates found.</p>
+                )}
+                {templates.length > 0 && (
+                  <label className="block text-sm font-bold">
+                    Template
+                    <GlassSelect
+                      className="field"
+                      required
+                      value={templateKey}
+                      disabled={busy}
+                      onValueChange={(nextValue) => chooseTemplate(nextValue)}
+                    >
+                      <option value="">Choose template</option>
+                      {templates.map((t) => (
+                        <option key={t.name + ":" + t.language} value={t.name + ":" + t.language}>
+                          {t.name} · {t.language}
+                        </option>
+                      ))}
+                    </GlassSelect>
+                  </label>
+                )}
+                {selectedTemplate && (
+                  <>
+                    <div className="grid sm:grid-cols-2 gap-2">
+                      {parameters.map((p, i) => (
+                        <label key={i} className="text-sm font-bold">
+                          Parameter {i + 1}
+                          <input
+                            className="field"
+                            required
+                            maxLength={200}
+                            value={p}
+                            disabled={busy}
+                            onChange={(e) =>
+                              setParameters((old) =>
+                                old.map((x, n) => (n === i ? e.target.value : x)),
+                              )
+                            }
+                          />
+                        </label>
+                      ))}
+                    </div>
+                    <p className="whitespace-pre-wrap break-words rounded-lg bg-teal-50 p-3 text-sm">
+                      {selectedTemplate.body.replace(
+                        /\{\{(\d+)\}\}/g,
+                        (_, n) => parameters[Number(n) - 1] || "[" + n + "]",
+                      )}
+                    </p>
+                  </>
+                )}
+                <p className="text-xs font-semibold">
+                  {selectedLead?.contact.templateConsent
+                    ? "WhatsApp opt-in recorded"
+                    : "WhatsApp opt-in missing — sending blocked"}
+                </p>
+              </div>
             )}
-          </div>
-        )}
-      </section>
-      <section className="card p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="heading text-lg">Communication timeline</h2>
-          <label className="flex gap-2 items-center text-sm">
-            Channel{" "}
-            <GlassSelect
-              className="field w-auto"
-              value={filter}
-              onValueChange={(nextValue) => setFilter(nextValue)}
-            >
-              <option value="ALL">All channels</option>
-              {channels.map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </GlassSelect>
-          </label>
-        </div>
-        <div className="flex flex-wrap items-center gap-3 mt-3">
-          <label className="text-sm flex-1">
-            Search conversations
-            <input
-              className="field"
-              placeholder="Subject, lead or message…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </label>
-          {thread && (
+            {!templateMode && (
+              <label className="text-sm font-bold sm:col-span-2">
+                Message / notes
+                <textarea
+                  className="field communication-body-field"
+                  required
+                  rows={6}
+                  maxLength={4000}
+                  value={body}
+                  disabled={busy}
+                  onChange={(e) => setBody(e.target.value)}
+                />
+              </label>
+            )}
             <button
-              className="btn btn-secondary"
-              onClick={() => {
-                setThread(null);
-                setFilter("ALL");
-              }}
+              className="btn btn-primary"
+              disabled={
+                busy ||
+                !leadId ||
+                (templateMode &&
+                  (!selectedLead?.contact.templateConsent ||
+                    !selectedTemplate ||
+                    parameters.some((p) => !p.trim())))
+              }
             >
-              Clear thread filter
+              {busy
+                ? "Working…"
+                : templateMode
+                  ? "Send template"
+                  : status === "SEND_WHATSAPP"
+                    ? "Send reply"
+                    : "Save communication"}
             </button>
+          </form>
+          {canManageConsent && selectedLead?.contact.hasPhone && (
+            <div className="mt-5 border-t pt-4 space-y-2">
+              <h3 className="font-semibold text-sm">WhatsApp contact permission</h3>
+              <p className="muted text-xs">
+                Owner-only: record a customer&apos;s explicit opt-in, not implied consent. Phone
+                changes and opt-outs revoke it.
+              </p>
+              {selectedLead.contact.templateConsent ? (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={busy}
+                  onClick={() => void setOptIn(false)}
+                >
+                  Revoke WhatsApp opt-in
+                </button>
+              ) : (
+                <>
+                  <label className="text-sm block">
+                    Opt-in evidence / source
+                    <input
+                      className="field"
+                      value={consentSource}
+                      maxLength={160}
+                      disabled={busy || !selectedLead.contact.consentEligible}
+                      onChange={(e) => setConsentSource(e.target.value)}
+                      placeholder="e.g. Signed form dated 28 Nov"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    disabled={
+                      busy ||
+                      !selectedLead.contact.consentEligible ||
+                      consentSource.trim().length < 5
+                    }
+                    onClick={() => void setOptIn(true)}
+                  >
+                    Record explicit opt-in
+                  </button>
+                </>
+              )}
+            </div>
           )}
-        </div>
-        {!visible.length && <p className="muted text-sm mt-3">No communication records.</p>}
-        {visible.map((r) => (
-          <CommunicationRecord
-            key={r.id}
-            record={r}
-            busy={busy}
-            openThread={(leadId, id) => {
-              setThread({ leadId, id });
-              setFilter("EMAIL");
-            }}
-            markLogged={(id) =>
-              void act(async () => {
-                await run("/api/v1/communications", { id, status: "LOGGED" }, "PATCH");
-              })
-            }
-          />
-        ))}
-      </section>
+        </section>
+      </dialog>
     </div>
   );
 }
