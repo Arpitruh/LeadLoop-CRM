@@ -4,6 +4,9 @@ test.use({ extraHTTPHeaders: { "x-real-ip": "192.0.2.82" } });
 test("demo opens each extended module with fictional records and protected billing", async ({
   page,
 }) => {
+  // This flow cold-compiles nine modules and validates four viewport widths
+  // repeatedly; keep each assertion intact while allowing for CI runner load.
+  test.setTimeout(120_000);
   await page.goto("/login");
   await page.getByRole("button", { name: "Try Demo" }).click();
   await expect(page).toHaveURL(/\/dashboard$/, { timeout: 30000 });

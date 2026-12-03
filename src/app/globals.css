@@ -1036,3 +1036,145 @@ html[data-theme="dark"] .auth-form-page {
 .auth-demo-title {
   color: var(--auth-demo-title);
 }
+
+/* A lightweight brand animation, visible only during real authentication work. */
+.login-splash {
+  --splash-bg: #f5fbf9;
+  --splash-glow: rgba(105, 221, 189, 0.29);
+  --splash-halo: rgba(15, 118, 110, 0.14);
+  --splash-accent: #0f766e;
+  --splash-highlight: #49c3a7;
+  --splash-track: #c9e5dd;
+  --splash-tile: rgba(255, 255, 255, 0.82);
+  --splash-border: rgba(15, 118, 110, 0.18);
+  --splash-message: #45566a;
+  position: fixed;
+  z-index: 150;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background:
+    radial-gradient(ellipse at 50% 42%, var(--splash-glow), transparent 58%), var(--splash-bg);
+  color: var(--ink);
+  animation: splash-reveal 180ms ease-out both;
+}
+html[data-theme="dark"] .login-splash {
+  --splash-bg: #101c25;
+  --splash-glow: rgba(33, 117, 100, 0.32);
+  --splash-halo: rgba(68, 211, 174, 0.14);
+  --splash-accent: #64ddba;
+  --splash-highlight: #d3fff1;
+  --splash-track: #31574f;
+  --splash-tile: rgba(26, 56, 53, 0.82);
+  --splash-border: rgba(132, 242, 210, 0.23);
+  --splash-message: #bdcddd;
+}
+body:has(.login-splash) {
+  overflow: hidden;
+}
+.login-splash-content {
+  display: flex;
+  width: min(100%, 340px);
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+.login-splash-emblem {
+  display: grid;
+  place-items: center;
+  width: clamp(112px, 19vw, 148px);
+  aspect-ratio: 1;
+  padding: 12px;
+  margin-bottom: 18px;
+  border-radius: 38%;
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.16), transparent 72%), var(--splash-tile);
+  border: 1px solid var(--splash-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 12px 48px var(--splash-halo);
+  animation: splash-emblem-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.login-splash-symbol {
+  width: 100%;
+  height: auto;
+}
+.login-splash-orbit {
+  transform-origin: 64px 64px;
+  animation: splash-orbit 1.65s linear infinite;
+}
+.login-splash-star,
+.login-splash-reflection {
+  transform-origin: 64px 64px;
+  animation: splash-star 1.8s ease-in-out infinite;
+}
+.login-splash-star {
+  filter: drop-shadow(0 5px 9px var(--splash-halo));
+}
+.login-splash-wordmark {
+  font-size: clamp(32px, 6vw, 44px);
+  line-height: 1.15;
+  animation: splash-wordmark-in 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.login-splash-wordmark span {
+  color: var(--splash-accent);
+}
+.login-splash-message {
+  color: var(--splash-message);
+  font-size: 14px;
+  line-height: 1.5;
+}
+@keyframes splash-reveal {
+  from {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes splash-emblem-in {
+  from {
+    transform: scale(0.86) rotate(-8deg);
+  }
+  to {
+    transform: scale(1) rotate(0);
+  }
+}
+@keyframes splash-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes splash-star {
+  0%,
+  100% {
+    transform: scale(0.94);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+@keyframes splash-wordmark-in {
+  from {
+    opacity: 0.5;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-splash,
+  .login-splash-emblem,
+  .login-splash-orbit,
+  .login-splash-star,
+  .login-splash-reflection,
+  .login-splash-wordmark {
+    animation: none;
+  }
+}
