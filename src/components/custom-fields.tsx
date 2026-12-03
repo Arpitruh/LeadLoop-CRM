@@ -1,4 +1,5 @@
 "use client";
+import { GlassSelect } from "@/components/glass-select";
 import type { CustomValues, FieldView } from "@/lib/custom-crm";
 
 export default function CustomFields({
@@ -29,32 +30,32 @@ export default function CustomFields({
               {f.required ? " *" : ""}
             </label>
             {f.type === "SELECT" ? (
-              <select
+              <GlassSelect
                 id={id}
                 className="field"
                 required={required}
                 value={String(value ?? "")}
-                onChange={(e) => change(f.id, e.target.value || null)}
+                onValueChange={(nextValue) => change(f.id, nextValue || null)}
               >
                 <option value="">Select...</option>
                 {f.options.map((o) => (
                   <option key={o}>{o}</option>
                 ))}
-              </select>
+              </GlassSelect>
             ) : f.type === "CHECKBOX" ? (
-              <select
+              <GlassSelect
                 id={id}
                 className="field"
                 required={required}
                 value={value === true ? "true" : value === false ? "false" : ""}
-                onChange={(e) =>
-                  change(f.id, e.target.value === "" ? null : e.target.value === "true")
+                onValueChange={(nextValue) =>
+                  change(f.id, nextValue === "" ? null : nextValue === "true")
                 }
               >
                 <option value="">Not set</option>
                 <option value="true">Yes</option>
                 <option value="false">No</option>
-              </select>
+              </GlassSelect>
             ) : (
               <input
                 id={id}

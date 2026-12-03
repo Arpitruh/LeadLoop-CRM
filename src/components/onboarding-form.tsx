@@ -1,4 +1,5 @@
 "use client";
+import { GlassSelect } from "@/components/glass-select";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Building2 } from "lucide-react";
@@ -83,33 +84,33 @@ export default function OnboardingForm() {
               <label className="label" htmlFor="tz">
                 Timezone
               </label>
-              <select
+              <GlassSelect
                 className="field"
                 id="tz"
                 value={timezone}
-                onChange={(e) => setTimezone(e.target.value)}
+                onValueChange={(nextValue) => setTimezone(nextValue)}
               >
                 <option value="Asia/Kolkata">Asia/Kolkata</option>
                 <option value="UTC">UTC</option>
                 <option value="America/New_York">New York</option>
                 <option value="Europe/London">London</option>
-              </select>
+              </GlassSelect>
             </div>
             <div>
               <label className="label" htmlFor="currency">
                 Currency
               </label>
-              <select
+              <GlassSelect
                 className="field"
                 id="currency"
                 value={currencyCode}
-                onChange={(e) => setCurrency(e.target.value)}
+                onValueChange={(nextValue) => setCurrency(nextValue)}
               >
                 <option>INR</option>
                 <option>USD</option>
                 <option>GBP</option>
                 <option>EUR</option>
-              </select>
+              </GlassSelect>
             </div>
           </div>
           {error && (

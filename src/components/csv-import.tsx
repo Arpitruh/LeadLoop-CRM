@@ -1,4 +1,5 @@
 "use client";
+import { GlassSelect } from "@/components/glass-select";
 import { useState } from "react";
 import { parseCsv } from "@/lib/csv";
 import type { FieldView, PipelineView } from "@/lib/custom-crm";
@@ -105,12 +106,12 @@ export default function CsvImport({
             <label className="label" htmlFor="csv-pipeline">
               Target pipeline
             </label>
-            <select
+            <GlassSelect
               id="csv-pipeline"
               className="field"
               value={pipelineId}
-              onChange={(e) => {
-                setPipelineId(e.target.value);
+              onValueChange={(nextValue) => {
+                setPipelineId(nextValue);
                 setPreviewed(false);
               }}
             >
@@ -119,18 +120,18 @@ export default function CsvImport({
                   {p.name}
                 </option>
               ))}
-            </select>
+            </GlassSelect>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {columns.map((c) => (
                 <label key={c.id} className="text-xs font-bold">
                   {c.label}
-                  <select
+                  <GlassSelect
                     className="field"
                     value={mapping[c.id] ?? ""}
-                    onChange={(e) => {
+                    onValueChange={(nextValue) => {
                       const next = { ...mapping };
-                      if (e.target.value === "") delete next[c.id];
-                      else next[c.id] = Number(e.target.value);
+                      if (nextValue === "") delete next[c.id];
+                      else next[c.id] = Number(nextValue);
                       setMapping(next);
                       setPreviewed(false);
                     }}
@@ -141,7 +142,7 @@ export default function CsvImport({
                         {h}
                       </option>
                     ))}
-                  </select>
+                  </GlassSelect>
                 </label>
               ))}
             </div>

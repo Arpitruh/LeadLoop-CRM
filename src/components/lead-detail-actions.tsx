@@ -1,4 +1,5 @@
 "use client";
+import { GlassSelect } from "@/components/glass-select";
 import { hasCapability, type WorkspaceRole } from "@/lib/permissions";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -121,13 +122,13 @@ export default function LeadDetailActions({
         <label className="label" htmlFor="detail-pipeline">
           Pipeline
         </label>
-        <select
+        <GlassSelect
           id="detail-pipeline"
           className="field mb-4"
           value={pipelineId}
           disabled={Boolean(busy)}
-          onChange={(e) => {
-            const p = pipelines.find((x) => x.id === e.target.value);
+          onValueChange={(nextValue) => {
+            const p = pipelines.find((x) => x.id === nextValue);
             if (p) updateStage(p.stages[0].id, p.id);
           }}
         >
@@ -136,15 +137,15 @@ export default function LeadDetailActions({
               {p.name}
             </option>
           ))}
-        </select>
+        </GlassSelect>
         <label className="label" htmlFor="detail-stage">
           Pipeline stage
         </label>
-        <select
+        <GlassSelect
           className="field mb-5"
           id="detail-stage"
           value={stage}
-          onChange={(e) => updateStage(e.target.value)}
+          onValueChange={(nextValue) => updateStage(nextValue)}
           disabled={Boolean(busy)}
         >
           {pipelines
@@ -154,7 +155,7 @@ export default function LeadDetailActions({
                 {s.label}
               </option>
             ))}
-        </select>
+        </GlassSelect>
         <label className="label" htmlFor="detail-title">
           Opportunity title
         </label>
@@ -180,11 +181,11 @@ export default function LeadDetailActions({
             <label className="label" htmlFor="detail-assignee">
               Assigned teammate
             </label>
-            <select
+            <GlassSelect
               id="detail-assignee"
               className="field mb-4"
               value={assignee}
-              onChange={(e) => setAssignee(e.target.value)}
+              onValueChange={(nextValue) => setAssignee(nextValue)}
             >
               <option value="">Unassigned</option>
               {staff.map((s) => (
@@ -192,7 +193,7 @@ export default function LeadDetailActions({
                   {s.name}
                 </option>
               ))}
-            </select>
+            </GlassSelect>
           </>
         )}
         <div className="mb-4">
@@ -220,17 +221,17 @@ export default function LeadDetailActions({
         <label className="label" htmlFor="note-type">
           Interaction type
         </label>
-        <select
+        <GlassSelect
           id="note-type"
           className="field mb-3"
           value={noteType}
-          onChange={(e) => setNoteType(e.target.value)}
+          onValueChange={(nextValue) => setNoteType(nextValue)}
         >
           <option value="NOTE">General note</option>
           <option value="CALL">Phone call</option>
           <option value="WHATSAPP">WhatsApp</option>
           <option value="VISIT">Visit</option>
-        </select>
+        </GlassSelect>
         <textarea
           className="field mb-3"
           aria-label="Interaction note"

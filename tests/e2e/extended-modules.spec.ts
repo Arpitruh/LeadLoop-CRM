@@ -89,11 +89,13 @@ test("demo opens each extended module with fictional records and protected billi
   await expect(page.getByRole("heading", { name: "Revenue & forecast" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Monthly outcome trend" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Download CSV" })).toBeDisabled();
-  await page.getByLabel("Group by", { exact: true }).selectOption("assignee");
+  await page.getByRole("combobox", { name: "Group by", exact: true }).click();
+  await page.getByRole("listbox").locator('[data-value="assignee"]').click();
   await expect(page.getByText("Filters changed.", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "Run report" }).click();
   await expect(page.getByRole("heading", { name: "Team member performance" })).toBeVisible();
-  await page.getByLabel("Lead source", { exact: true }).selectOption("REFERRAL");
+  await page.getByRole("combobox", { name: "Lead source", exact: true }).click();
+  await page.getByRole("listbox").locator('[data-value="REFERRAL"]').click();
   await page.getByRole("button", { name: "Run report" }).click();
   await expect(page.getByText("Matching leads", { exact: true }).locator("..")).toContainText(
     /[1-9]\d*/,
@@ -118,7 +120,8 @@ test("demo opens each extended module with fictional records and protected billi
   await expect(page.getByRole("button", { name: "Send test" })).toBeDisabled();
   await page.getByRole("button", { name: /Zapier Receive events/ }).click();
   await expect(page.getByText("Setup: Zapier", { exact: true })).toBeVisible();
-  await page.getByLabel("Delivery status", { exact: true }).selectOption("FAILED");
+  await page.getByRole("combobox", { name: "Delivery status", exact: true }).click();
+  await page.getByRole("listbox").locator('[data-value="FAILED"]').click();
   await expect(page.getByText("Sample receiver unavailable", { exact: true })).toBeVisible();
   await expect(page.getByText("webhook.test", { exact: true })).toHaveCount(0);
   for (const width of [320, 375, 768, 1440]) {

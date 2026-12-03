@@ -1,4 +1,5 @@
 "use client";
+import { GlassSelect } from "@/components/glass-select";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { RefreshCw, Mail, MessageSquare, CheckCircle2 } from "lucide-react";
@@ -289,13 +290,13 @@ export default function CommunicationPanel({
         <form className="grid sm:grid-cols-2 gap-3 mt-4" onSubmit={submit}>
           <label className="text-sm font-bold">
             Lead
-            <select
+            <GlassSelect
               className="field"
               required
               value={leadId}
               disabled={busy}
-              onChange={(e) => {
-                setLead(e.target.value);
+              onValueChange={(nextValue) => {
+                setLead(nextValue);
                 setConsentSource("");
               }}
             >
@@ -305,40 +306,40 @@ export default function CommunicationPanel({
                   {l.contact.name} · {l.title}
                 </option>
               ))}
-            </select>
+            </GlassSelect>
           </label>
           <label className="text-sm font-bold">
             Channel
-            <select
+            <GlassSelect
               className="field"
               disabled={busy}
               value={channel}
-              onChange={(e) => changeChannel(e.target.value)}
+              onValueChange={(nextValue) => changeChannel(nextValue)}
             >
               {channels.map((c) => (
                 <option key={c}>{c}</option>
               ))}
-            </select>
+            </GlassSelect>
           </label>
           <label className="text-sm font-bold">
             Direction
-            <select
+            <GlassSelect
               className="field"
               value={direction}
               disabled={busy}
-              onChange={(e) => changeDirection(e.target.value)}
+              onValueChange={(nextValue) => changeDirection(nextValue)}
             >
               <option>OUTBOUND</option>
               <option>INBOUND</option>
-            </select>
+            </GlassSelect>
           </label>
           <label className="text-sm font-bold">
             Status
-            <select
+            <GlassSelect
               className="field"
               value={status}
               disabled={busy}
-              onChange={(e) => setStatus(e.target.value)}
+              onValueChange={(nextValue) => setStatus(nextValue)}
             >
               <option value="LOGGED">Logged</option>
               <option value="DRAFT">Draft</option>
@@ -347,7 +348,7 @@ export default function CommunicationPanel({
               {canReply && canTemplates && (
                 <option value="SEND_TEMPLATE">Send approved WhatsApp template</option>
               )}
-            </select>
+            </GlassSelect>
           </label>
           {status !== "SEND_WHATSAPP" && !templateMode && (
             <>
@@ -400,12 +401,12 @@ export default function CommunicationPanel({
               {templates.length > 0 && (
                 <label className="block text-sm font-bold">
                   Template
-                  <select
+                  <GlassSelect
                     className="field"
                     required
                     value={templateKey}
                     disabled={busy}
-                    onChange={(e) => chooseTemplate(e.target.value)}
+                    onValueChange={(nextValue) => chooseTemplate(nextValue)}
                   >
                     <option value="">Choose template</option>
                     {templates.map((t) => (
@@ -413,7 +414,7 @@ export default function CommunicationPanel({
                         {t.name} · {t.language}
                       </option>
                     ))}
-                  </select>
+                  </GlassSelect>
                 </label>
               )}
               {selectedTemplate && (
@@ -535,16 +536,16 @@ export default function CommunicationPanel({
           <h2 className="heading text-lg">Communication timeline</h2>
           <label className="flex gap-2 items-center text-sm">
             Channel{" "}
-            <select
+            <GlassSelect
               className="field w-auto"
               value={filter}
-              onChange={(e) => setFilter(e.target.value)}
+              onValueChange={(nextValue) => setFilter(nextValue)}
             >
               <option value="ALL">All channels</option>
               {channels.map((c) => (
                 <option key={c}>{c}</option>
               ))}
-            </select>
+            </GlassSelect>
           </label>
         </div>
         <div className="flex flex-wrap items-center gap-3 mt-3">

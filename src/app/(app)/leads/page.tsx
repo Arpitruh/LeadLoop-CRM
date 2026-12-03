@@ -1,3 +1,4 @@
+import { GlassSelect } from "@/components/glass-select";
 import { hasCapability } from "@/lib/permissions";
 import CsvImport from "@/components/csv-import";
 import { isDemoUser } from "@/lib/demo";
@@ -154,35 +155,48 @@ export default async function LeadsPage({
             <label className="label" htmlFor="stage">
               Stage
             </label>
-            <select className="field" id="stage" name="stage" defaultValue={p.stage || ""}>
+            <GlassSelect
+              className="field"
+              key={`stage-${p.stage ?? ""}`}
+              id="stage"
+              name="stage"
+              defaultValue={p.stage || ""}
+            >
               <option value="">All stages</option>
               {stages.map((s) => (
                 <option key={s} value={s}>
                   {s.replaceAll("_", " ")}
                 </option>
               ))}
-            </select>
+            </GlassSelect>
           </div>
           <div>
             <label className="label" htmlFor="source">
               Source
             </label>
-            <select className="field" id="source" name="source" defaultValue={p.source || ""}>
+            <GlassSelect
+              className="field"
+              key={`source-${p.source ?? ""}`}
+              id="source"
+              name="source"
+              defaultValue={p.source || ""}
+            >
               <option value="">All sources</option>
               {sources.map((s) => (
                 <option key={s} value={s}>
                   {sourceName[s]}
                 </option>
               ))}
-            </select>
+            </GlassSelect>
           </div>
           {hasCapability(c.role, "assign") ? (
             <div>
               <label className="label" htmlFor="assignee">
                 Assigned to
               </label>
-              <select
+              <GlassSelect
                 className="field"
+                key={`assignee-${p.assignee ?? ""}`}
                 id="assignee"
                 name="assignee"
                 defaultValue={p.assignee || ""}
@@ -194,7 +208,7 @@ export default async function LeadsPage({
                     {s.user.name}
                   </option>
                 ))}
-              </select>
+              </GlassSelect>
             </div>
           ) : (
             <span />
@@ -203,8 +217,9 @@ export default async function LeadsPage({
             <label className="label" htmlFor="pipeline-filter">
               Pipeline
             </label>
-            <select
+            <GlassSelect
               className="field"
+              key={`pipeline-filter-${p.pipeline ?? ""}`}
               id="pipeline-filter"
               name="pipeline"
               defaultValue={p.pipeline ?? ""}
@@ -215,7 +230,7 @@ export default async function LeadsPage({
                   {x.name}
                 </option>
               ))}
-            </select>
+            </GlassSelect>
           </div>
           {fields.length > 0 && (
             <>
@@ -223,9 +238,10 @@ export default async function LeadsPage({
                 <label className="label" htmlFor="field-filter">
                   Custom field
                 </label>
-                <select
+                <GlassSelect
                   className="field"
                   name="field"
+                  key={`field-filter-${p.field ?? ""}`}
                   id="field-filter"
                   defaultValue={p.field ?? ""}
                 >
@@ -235,7 +251,7 @@ export default async function LeadsPage({
                       {f.entity}: {f.label}
                     </option>
                   ))}
-                </select>
+                </GlassSelect>
               </div>
               <div>
                 <label className="label" htmlFor="field-value">

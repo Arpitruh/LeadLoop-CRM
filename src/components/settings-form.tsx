@@ -1,4 +1,5 @@
 "use client";
+import { GlassSelect } from "@/components/glass-select";
 import { hasCapability, type WorkspaceRole } from "@/lib/permissions";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -76,35 +77,35 @@ export default function SettingsForm({
               <label className="label" htmlFor="tz">
                 Business timezone
               </label>
-              <select
+              <GlassSelect
                 className="field"
                 id="tz"
                 value={timezone}
-                onChange={(e) => setTimezone(e.target.value)}
+                onValueChange={(nextValue) => setTimezone(nextValue)}
                 disabled={!hasCapability(role, "configure")}
               >
                 <option value="Asia/Kolkata">Asia/Kolkata</option>
                 <option value="UTC">UTC</option>
                 <option value="America/New_York">America/New_York</option>
                 <option value="Europe/London">Europe/London</option>
-              </select>
+              </GlassSelect>
             </div>
             <div>
               <label className="label" htmlFor="cc">
                 Currency
               </label>
-              <select
+              <GlassSelect
                 className="field"
                 id="cc"
                 value={currency}
-                onChange={(e) => setCurrency(e.target.value)}
+                onValueChange={(nextValue) => setCurrency(nextValue)}
                 disabled={!hasCapability(role, "configure")}
               >
                 <option>INR</option>
                 <option>USD</option>
                 <option>GBP</option>
                 <option>EUR</option>
-              </select>
+              </GlassSelect>
             </div>
           </div>
           {hasCapability(role, "configure") && (

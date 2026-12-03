@@ -1,4 +1,5 @@
 "use client";
+import { GlassSelect } from "@/components/glass-select";
 import { useState } from "react";
 import Link from "next/link";
 import { formatMoney } from "@/components/ui";
@@ -54,12 +55,16 @@ export default function IntelligencePanel({
         <div className="grid sm:grid-cols-2 gap-3 mt-4">
           <label className="text-sm font-bold">
             Analysis
-            <select className="field" value={mode} onChange={(e) => setMode(e.target.value)}>
+            <GlassSelect
+              className="field"
+              value={mode}
+              onValueChange={(nextValue) => setMode(nextValue)}
+            >
               <option value="overdue">Overdue follow-ups</option>
               <option value="highValue">High-value leads</option>
               <option value="inactive">Inactive for 7 days</option>
               <option value="summary">Pipeline summary</option>
-            </select>
+            </GlassSelect>
           </label>
           {mode === "highValue" && (
             <label className="text-sm font-bold">

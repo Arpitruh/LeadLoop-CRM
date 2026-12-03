@@ -1,4 +1,5 @@
 "use client";
+import { GlassSelect } from "@/components/glass-select";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -157,11 +158,11 @@ export default function LeadGrid({
           <strong>{selected.length} selected</strong>
           {canAssign && (
             <>
-              <select
+              <GlassSelect
                 className="field max-w-48"
                 aria-label="Bulk assignee"
                 value={assignee}
-                onChange={(e) => setAssignee(e.target.value)}
+                onValueChange={(nextValue) => setAssignee(nextValue)}
               >
                 <option value="">Unassigned</option>
                 {staff.map((s) => (
@@ -169,7 +170,7 @@ export default function LeadGrid({
                     {s.name}
                   </option>
                 ))}
-              </select>
+              </GlassSelect>
               <button
                 disabled={busy}
                 className="btn btn-secondary"
@@ -261,14 +262,15 @@ export default function LeadGrid({
                     </span>
                   </td>
                   <td>
-                    <div className="relative min-w-[112px]">
+                    <div className="relative flex items-center gap-1 min-w-[112px]">
                       <StagePill stage={l.stage} />
-                      <select
+                      <GlassSelect
                         aria-label={`Stage for ${l.contact.name}`}
                         className="stage-select"
+                        iconOnly
                         value={l.pipelineStageId ?? l.stage}
-                        onChange={async (e) => {
-                          const stageId = e.target.value,
+                        onValueChange={async (nextValue) => {
+                          const stageId = nextValue,
                             target = pipeline?.stages.find((s) => s.id === stageId);
                           if (!target) return;
                           let lostReason: string | undefined;
@@ -303,7 +305,7 @@ export default function LeadGrid({
                             {s.label ?? stageName[s.status]}
                           </option>
                         ))}
-                      </select>
+                      </GlassSelect>
                     </div>
                     {l.pipelineId && <span className="text-[10px] muted">{pipeline?.name}</span>}
                   </td>

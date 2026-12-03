@@ -1,4 +1,5 @@
 "use client";
+import { GlassSelect } from "@/components/glass-select";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -123,11 +124,11 @@ export default function RevenuePanel({
         >
           <label className="label">
             Opportunity
-            <select
+            <GlassSelect
               className="field"
               required
               value={leadId}
-              onChange={(e) => setLead(e.target.value)}
+              onValueChange={(nextValue) => setLead(nextValue)}
             >
               <option value="">Select lead</option>
               {leads.map((l) => (
@@ -135,26 +136,28 @@ export default function RevenuePanel({
                   {l.title}
                 </option>
               ))}
-            </select>
+            </GlassSelect>
           </label>
           <label className="label">
             Document type
-            <select className="field" value={kind} onChange={(e) => setKind(e.target.value)}>
+            <GlassSelect
+              className="field"
+              value={kind}
+              onValueChange={(nextValue) => setKind(nextValue)}
+            >
               <option>QUOTE</option>
               <option>INVOICE</option>
-            </select>
+            </GlassSelect>
           </label>
           {items.map((i, n) => (
             <div className="flex flex-wrap gap-2" key={n}>
-              <select
+              <GlassSelect
                 aria-label="Product"
                 className="field flex-1"
                 required
                 value={i.productId}
-                onChange={(e) =>
-                  setItems((xs) =>
-                    xs.map((x, k) => (n === k ? { ...x, productId: e.target.value } : x)),
-                  )
+                onValueChange={(nextValue) =>
+                  setItems((xs) => xs.map((x, k) => (n === k ? { ...x, productId: nextValue } : x)))
                 }
               >
                 <option value="">Select product</option>
@@ -163,7 +166,7 @@ export default function RevenuePanel({
                     {p.name}
                   </option>
                 ))}
-              </select>
+              </GlassSelect>
               <input
                 aria-label="Quantity"
                 className="field max-w-28"

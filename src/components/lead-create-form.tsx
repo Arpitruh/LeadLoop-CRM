@@ -1,4 +1,5 @@
 "use client";
+import { GlassSelect } from "@/components/glass-select";
 import { hasCapability, type WorkspaceRole } from "@/lib/permissions";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -160,35 +161,35 @@ export default function LeadCreateForm({
             <label className="label" htmlFor="pipeline">
               Pipeline
             </label>
-            <select
+            <GlassSelect
               className="field"
               id="pipeline"
               value={pipelineId}
-              onChange={(e) => setPipelineId(e.target.value)}
+              onValueChange={(nextValue) => setPipelineId(nextValue)}
             >
               {pipelines.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
                 </option>
               ))}
-            </select>
+            </GlassSelect>
           </div>
           <div>
             <label className="label" htmlFor="source">
               Lead source
             </label>
-            <select
+            <GlassSelect
               id="source"
               className="field"
               value={data.source}
-              onChange={(e) => set("source", e.target.value)}
+              onValueChange={(nextValue) => set("source", nextValue)}
             >
               {sources.map((s) => (
                 <option key={s} value={s}>
                   {sourceName[s]}
                 </option>
               ))}
-            </select>
+            </GlassSelect>
           </div>
           <div>
             <label className="label" htmlFor="value">
@@ -221,11 +222,11 @@ export default function LeadCreateForm({
             <label className="label" htmlFor="assigned">
               Assign to
             </label>
-            <select
+            <GlassSelect
               id="assigned"
               className="field"
               value={data.assignedToId}
-              onChange={(e) => set("assignedToId", e.target.value)}
+              onValueChange={(nextValue) => set("assignedToId", nextValue)}
               disabled={!hasCapability(role, "assign")}
             >
               <option value="">Myself by default</option>
@@ -234,7 +235,7 @@ export default function LeadCreateForm({
                   {s.name}
                 </option>
               ))}
-            </select>
+            </GlassSelect>
           </div>
           <div>
             <label className="label" htmlFor="due">
