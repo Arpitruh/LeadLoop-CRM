@@ -7,17 +7,25 @@ const widths = [320, 375, 390, 430, 768, 1024, 1280, 1440, 1920];
 async function checkField(page: Page, id: string) {
   const input = page.locator(id);
   await expect(input).toBeVisible();
-  const layout = await input.evaluate(el => {
+  const layout = await input.evaluate((el) => {
     const icon = el.parentElement!.querySelector("svg")!;
-    const a = el.getBoundingClientRect(), b = icon.getBoundingClientRect();
-    return { gap: a.left + parseFloat(getComputedStyle(el).paddingLeft) - b.right,
-      centerDifference: Math.abs((a.top + a.bottom - b.top - b.bottom) / 2) };
+    const a = el.getBoundingClientRect(),
+      b = icon.getBoundingClientRect();
+    return {
+      gap: a.left + parseFloat(getComputedStyle(el).paddingLeft) - b.right,
+      centerDifference: Math.abs((a.top + a.bottom - b.top - b.bottom) / 2),
+    };
   });
   expect(layout.gap).toBeGreaterThanOrEqual(8);
   expect(layout.centerDifference).toBeLessThanOrEqual(2);
 }
 async function checkOverflow(page: Page) {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `Overflow at ${page.url()} width ${page.viewportSize()?.width}`).toBeLessThanOrEqual(1);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ),
+    `Overflow at ${page.url()} width ${page.viewportSize()?.width}`,
+  ).toBeLessThanOrEqual(1);
 }
 test("responsive form spacing and route-aware header", async ({ page }) => {
   test.setTimeout(180_000);

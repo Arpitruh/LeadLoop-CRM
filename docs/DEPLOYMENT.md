@@ -52,7 +52,9 @@ SMOKE_BASE_URL=https://<staging-domain> npm run smoke
 - Restore from the database provider only after verifying the recovery point and considering customer data written since that point.
 
 ### RLS request database
+
 The RLS migration creates the loginless `leadloop_tenant` role. Use a direct migration connection with role creation/grant permissions. Provision a separate restricted request login and grant it the role, following the README RLS section; configure `TENANT_DATABASE_URL` as its pooled URL in the same environment. Normal workspace operations fail closed if the role or policies are missing. The system connection remains needed for authentication and trusted cross-workspace processing. Verify against preview before production; no live migrations are applied by the local integration tests.
 
 ### Guarded Vercel release (extended modules)
+
 Production builds require `LEADLOOP_MIGRATION_HOST` (exact approved direct DB hostname) and `TENANT_DATABASE_URL` (separate `leadloop_request` login with a strong password, on the same DB branch). The build checks all three URLs, applies committed migrations, provisions the login only if absent, grants the RLS role and verifies unscoped reads are denied. It never resets an existing role's password. For a separately verified preview branch, set branch-specific migration host, tenant URL, and `LEADLOOP_PRODUCTION_DB_HOST` (the live endpoint); preview refuses to migrate that production host. Keep credentials in sensitive environment variables. Existing app traffic can continue using the owner connection until promotion. Optional external integrations remain disabled until their credentials are configured and tested.

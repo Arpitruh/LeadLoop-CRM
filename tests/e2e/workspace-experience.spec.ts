@@ -1,0 +1,48 @@
+import { expect, test } from "@playwright/test";
+test.use({ extraHTTPHeaders: { "x-real-ip": "192.0.2.80" } });
+test("demo workspace supports saved views, inline editing, sidebar and record preview", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Try Demo" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/, { timeout: 60000 });
+  await expect(page.getByRole("heading", { name: "Pipeline funnel" })).toBeVisible();
+  await page.getByRole("button", { name: "Toggle color theme" }).click();
+  const theme = await page.locator("html").getAttribute("data-theme");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", theme!);
+  await page.getByRole("button", { name: "Collapse sidebar" }).click();
+  await expect(page.getByRole("button", { name: "Expand sidebar" })).toBeVisible();
+  await page.getByRole("button", { name: "Expand sidebar" }).click();
+  await page.keyboard.press("Control+k");
+  await page.getByRole("textbox", { name: "Search commands" }).fill("companies");
+  await page.getByRole("button", { name: "Companies", exact: true }).click();
+  await expect(page.getByText("50 companies", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Contacts", exact: true }).click();
+  await expect(page.getByText("200 contacts", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Leads", exact: true }).click();
+  await expect(page.getByText("150 leads", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Save current view" }).click();
+  await page.getByRole("textbox", { name: "View name" }).fill("My sample view");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("link", { name: "My sample view" })).toBeVisible();
+  await page.getByRole("button", { name: "Move My sample view left" }).click();
+  await expect(page.getByRole("link", { name: "My sample view" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("link", { name: "My sample view" })).toBeVisible();
+  const edit = page.getByRole("button", { name: /Edit title for/ }).first();
+  await edit.click();
+  const title = page.getByRole("textbox", { name: /title for/ }).first();
+  await title.fill("Updated by regression test");
+  await title.press("Enter");
+  await expect(page.getByText("Updated by regression test", { exact: true })).toBeVisible();
+  await page.locator("tbody tr").first().getByRole("button").first().click();
+  await expect(page.getByRole("dialog", { name: "Lead details" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Timeline" })).toBeVisible();
+  await page.getByRole("button", { name: "Close details" }).click();
+  await page.getByRole("checkbox", { name: "Select all visible leads" }).check();
+  await expect(page.getByText("25 selected", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Clear", exact: true }).click();
+  await page.request.delete("/api/demo");
+});

@@ -22,19 +22,57 @@ const checks = [
   { path: "/api/v1/reports/summary", status: 401, errorCode: "UNAUTHENTICATED" },
   { path: "/api/v1/settings", status: 401, errorCode: "UNAUTHENTICATED" },
   { path: "/api/v1/team/invitations", status: 401, errorCode: "UNAUTHENTICATED" },
-  { path: "/api/v1/intelligence/assistant", method: "POST", status: 401, headers: { "Content-Type": "application/json" }, body: '{"action":"overview"}', errorCode: "UNAUTHENTICATED" },
-  { path: "/api/v1/intelligence/assistant", method: "POST", status: 403, headers: { "Sec-Fetch-Site": "cross-site", "Content-Type": "application/json" }, body: '{"action":"overview"}', errorCode: "BAD_ORIGIN" },
-  { path: "/api/v1/reports/custom", method: "POST", status: 401, headers: { "Content-Type": "application/json" }, body: "{}", errorCode: "UNAUTHENTICATED" },
-  { path: "/api/v1/reports/custom", method: "POST", status: 403, headers: { "Sec-Fetch-Site": "cross-site", "Content-Type": "application/json" }, body: "{}", errorCode: "BAD_ORIGIN" },
+  {
+    path: "/api/v1/intelligence/assistant",
+    method: "POST",
+    status: 401,
+    headers: { "Content-Type": "application/json" },
+    body: '{"action":"overview"}',
+    errorCode: "UNAUTHENTICATED",
+  },
+  {
+    path: "/api/v1/intelligence/assistant",
+    method: "POST",
+    status: 403,
+    headers: { "Sec-Fetch-Site": "cross-site", "Content-Type": "application/json" },
+    body: '{"action":"overview"}',
+    errorCode: "BAD_ORIGIN",
+  },
+  {
+    path: "/api/v1/reports/custom",
+    method: "POST",
+    status: 401,
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+    errorCode: "UNAUTHENTICATED",
+  },
+  {
+    path: "/api/v1/reports/custom",
+    method: "POST",
+    status: 403,
+    headers: { "Sec-Fetch-Site": "cross-site", "Content-Type": "application/json" },
+    body: "{}",
+    errorCode: "BAD_ORIGIN",
+  },
   { path: "/api/v1/integrations/webhooks", status: 401, errorCode: "UNAUTHENTICATED" },
   { path: "/api/internal/webhooks", status: 401, errorCode: "UNAUTHORIZED" },
-  { path: "/api/v1/integrations/webhooks", method: "POST", status: 403, headers: { "Sec-Fetch-Site": "cross-site", "Content-Type": "application/json" }, body: "{}", errorCode: "BAD_ORIGIN" },
+  {
+    path: "/api/v1/integrations/webhooks",
+    method: "POST",
+    status: 403,
+    headers: { "Sec-Fetch-Site": "cross-site", "Content-Type": "application/json" },
+    body: "{}",
+    errorCode: "BAD_ORIGIN",
+  },
   // This request is rejected at the origin check before parsing its body or
   // authenticating. It must never create an invitation or access the database.
   {
-    path: "/api/v1/team/invitations", method: "POST", status: 403,
+    path: "/api/v1/team/invitations",
+    method: "POST",
+    status: 403,
     headers: { "Sec-Fetch-Site": "cross-site", "Content-Type": "application/json" },
-    body: "{}", errorCode: "BAD_ORIGIN",
+    body: "{}",
+    errorCode: "BAD_ORIGIN",
   },
 ];
 let failures = 0;
@@ -54,18 +92,28 @@ for (const check of checks) {
     const body = await response.text();
     let data;
     if (check.jsonStatus || check.errorCode) {
-      try { data = JSON.parse(body); } catch { throw new Error("Expected JSON API response"); }
+      try {
+        data = JSON.parse(body);
+      } catch {
+        throw new Error("Expected JSON API response");
+      }
     }
-    if (response.status !== check.status ||
-        (check.match && !check.match.test(body)) ||
-        (check.jsonStatus && data?.status !== check.jsonStatus) ||
-        (check.errorCode && data?.error?.code !== check.errorCode)) {
-      throw new Error(`Expected HTTP ${check.status}${check.errorCode ? " " + check.errorCode : ""}, got HTTP ${response.status}`);
+    if (
+      response.status !== check.status ||
+      (check.match && !check.match.test(body)) ||
+      (check.jsonStatus && data?.status !== check.jsonStatus) ||
+      (check.errorCode && data?.error?.code !== check.errorCode)
+    ) {
+      throw new Error(
+        `Expected HTTP ${check.status}${check.errorCode ? " " + check.errorCode : ""}, got HTTP ${response.status}`,
+      );
     }
     console.log(`PASS ${check.method || "GET"} ${check.path}`);
   } catch (err) {
     failures++;
-    console.error(`FAIL ${check.method || "GET"} ${check.path}: ${err instanceof Error ? err.message : String(err)}`);
+    console.error(
+      `FAIL ${check.method || "GET"} ${check.path}: ${err instanceof Error ? err.message : String(err)}`,
+    );
   }
 }
 if (failures) process.exitCode = 1;

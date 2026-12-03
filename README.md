@@ -2,6 +2,49 @@
 
 I built LeadLoop to explore how a small business can keep contacts, leads, tasks and sales activity in one place. It is a Next.js CRM prototype with separate workspaces for owners and staff, a Kanban pipeline, reporting, invitations and public lead forms.
 
+## Explore the CRM
+
+[Open the public demo](https://leadloop-crm-staging.vercel.app/login) and select **Try Demo**. Each visitor receives an isolated, editable workspace with a one-hour lifetime and reset option.
+
+The workspace experience includes compact light/dark themes, a collapsible sidebar, personal saved lead views with draggable order, inline property editing, a record preview panel, timeline, bulk assignment/archive, contacts and companies, and an overview with a pipeline funnel and monthly collected revenue.
+
+### Workspace preview
+
+![LeadLoop workspace tour showing the actual CRM screens](public/portfolio/workspace-tour.gif)
+
+[Watch the two-minute captioned demo (MP4)](public/portfolio/demo.mp4) · [Dashboard](public/portfolio/02-dashboard.jpg) · [Lead grid](public/portfolio/03-leads.jpg) · [Record preview](public/portfolio/05-record-preview.jpg) · [Dark mode](public/portfolio/10-dark-dashboard.jpg)
+
+The walkthrough uses screenshots from the built application with the deterministic demo fixture.
+
+### Sample dataset
+
+| Entity          | Count |
+| --------------- | ----: |
+| Companies       |    50 |
+| Contacts        |   200 |
+| Leads           |   150 |
+| Notes           |   180 |
+| Follow-up tasks |   150 |
+| Lead events     |   150 |
+| Payments        |    20 |
+
+Fixture seed: `74129`. Names, values, relationships, sources and stages repeat; workspace identifiers and date offsets are scoped to each fresh demo session. All contacts are fictional and use reserved example domains.
+
+### Architecture
+
+```mermaid
+flowchart LR
+  Browser["Next.js workspace · React"] --> Server["Server components + route handlers"]
+  Server --> Auth["Better Auth / opaque demo session"]
+  Auth --> Policy["Workspace membership + capability checks"]
+  Policy --> Tenant["Tenant-scoped Prisma transactions"]
+  Tenant --> DB[("Neon PostgreSQL · RLS")]
+  Server --> Jobs["Automation and communication workers"]
+  Jobs --> Integrations["Notification Service / providers"]
+  CI["GitHub Actions: Prettier, ESLint, tests"] --> Vercel["Vercel deployment"]
+  Vercel --> Server
+```
+
 ## Scope
 
 **Included:** Authentication, contacts, leads, notes, tasks, public forms, signed partner integration, configurable pipelines and custom fields, four built-in workspace roles and named custom roles, CSV import/export, event-driven automation, communication history and email queue, sales documents and payments, advanced reports, intelligence, subscriptions, audit logs and scoped developer API keys.
@@ -14,7 +57,7 @@ I built LeadLoop to explore how a small business can keep contacts, leads, tasks
 - Better Auth 1.7.10, Prisma 7.10.1 with `@prisma/adapter-pg`, PostgreSQL
 - dnd-kit, Recharts, Zod 4, libphonenumber-js
 
-A committed `package-lock.json` and GitHub Actions workflow provide reproducible installs. CI runs Prisma migrations against disposable PostgreSQL 17, lint, typecheck, unit tests, tenant/workflow integration tests, production build, Playwright smoke tests, and HTTP health checks. **Passing CI does not prove production email delivery or live database migration status.** See [`README_UPDATES.md`](./README_UPDATES.md) and [`RELEASE_CHECKLIST.md`](./RELEASE_CHECKLIST.md).
+A committed `package-lock.json` and GitHub Actions workflow provide reproducible installs. CI runs Prisma migrations against disposable PostgreSQL 17, format check, lint, typecheck, unit tests, tenant/workflow integration tests, production build, Playwright smoke tests, and HTTP health checks. **Passing CI does not prove production email delivery or live database migration status.** See [`README_UPDATES.md`](docs/README_UPDATES.md) and [`RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md).
 
 ## Local setup (WSL/Ubuntu recommended)
 
@@ -26,7 +69,7 @@ A committed `package-lock.json` and GitHub Actions workflow provide reproducible
 6. `npm run db:deploy` — applies all checked-in migrations. Test on a disposable database before production.
 7. `npm run dev`; open `http://localhost:3000`.
 8. Sign up, get the verification link printed in the **development server log** (when Resend is not configured), verify it, sign in, and create the first workspace.
-9. Optional: `npm run db:seed` seeds 5 fake leads into the first owner workspace; it does not create a demo-password account.
+9. Optional: set `SEED_WORKSPACE_ID` to an explicitly chosen empty development workspace, then run `npm run db:seed`. This creates the same fictional fixture used by Try Demo; it refuses to seed a non-empty workspace and never creates known-password accounts.
 
 In production, set `RESEND_API_KEY` and `EMAIL_FROM` to a verified sending domain (or implement and verify an equivalent authorized transport). **Without working outbound email, signup verification, password reset, and invitations are blocked.** Do not treat a deployment marked READY as production-ready authentication.
 
@@ -35,6 +78,7 @@ In production, set `RESEND_API_KEY` and `EMAIL_FROM` to a verified sending domai
 ```bash
 npm run db:generate
 npm run db:deploy
+npm run format:check
 npm run lint
 npm run typecheck
 npm test
@@ -60,8 +104,8 @@ node scripts/smoke-demo.mjs
 ## Public interactive demo
 
 Choose **Try Demo** on the login page. No registration or outbound email is needed.
-A temporary owner workspace is automatically populated with 14 fictional leads,
-contacts, notes, follow-up tasks and pipeline history. Each visitor gets an opaque
+A temporary owner workspace is automatically populated with 50 fictional companies,
+200 contacts, 150 leads, 180 notes, 150 follow-up tasks, 150 lead events and 20 payments. Each visitor gets an opaque
 HTTP-only session cookie, a separate workspace, and a one-hour expiry.
 Demo visitors can edit sample CRM records; invitations, external messaging,
 workspace switching/creation and settings writes are blocked on the server.
@@ -78,7 +122,7 @@ No demo passwords or real customer records are used.
 
 ## Sister's Magical Spoon
 
-Read [`INTEGRATION.md`](./INTEGRATION.md) and the server-only example. The receiver exists but the external website still needs to be connected.
+Read [`INTEGRATION.md`](docs/INTEGRATION.md) and the server-only example. The receiver exists but the external website still needs to be connected.
 
 ## Deploy to Vercel (after local checks pass)
 
@@ -101,8 +145,7 @@ Read [`INTEGRATION.md`](./INTEGRATION.md) and the server-only example. The recei
 - [ ] Desktop/mobile keyboard navigation, contrast, focus, error states
 - [ ] Migrations, restore drill, CI, production deployment, monitoring
 
-This is actual application source code, not a design mockup; verification and launch setup remain necessary. Start with [`DEPLOYMENT.md`](./DEPLOYMENT.md) and [`RELEASE_CHECKLIST.md`](./RELEASE_CHECKLIST.md).
-
+This is actual application source code, not a design mockup; verification and launch setup remain necessary. Start with [`DEPLOYMENT.md`](docs/DEPLOYMENT.md) and [`RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md).
 
 ## Deployment audit (2026-11-20)
 
@@ -123,16 +166,16 @@ The new migration is additive and transactional. Vercel's production build runs 
 
 ## Extended CRM modules (local release batch)
 
-| Module | Implemented capabilities | Release requirements |
-|---|---|---|
-| Permissions | Owner, admin, manager and staff capability matrix; named custom roles; staff lead scope; owner-managed membership | Verify role boundaries with real users |
-| CSV | Mapped import, validation preview, duplicate-submit protection, export with formula escaping | Test with representative files; limit 100 rows/28 KB per import and 5,000 rows per export |
-| Automation | Lead-created/stage-changed rules, conditions, assignment, tasks, notes, durable runs and retries | Set `CRON_SECRET`; current Vercel cron runs daily at 01:00 UTC. Configure an appropriate authenticated scheduler for faster processing |
-| Communications | Email drafts, scheduled outbound email, Notification Service status polling, WhatsApp Cloud text replies and webhooks, selected-label Gmail preview import | Configure Notification Service and `NOTIFICATION_TEMPLATE_CRM_MESSAGE`; confirm deliverability, recipient consent and opt-out behavior |
-| Revenue | Products, quotes, invoices, conversion, partial payment ledger, printable documents and weighted forecasting | Verify currency, tax and document requirements before business use; payment records are manual, not processing payments |
-| Intelligence | Business-scoped CRM insights; optional AI responses using aggregate metrics | Optional `OPENAI_API_KEY` and `OPENAI_MODEL`; disclose AI data processing and do not enter personal information in prompts |
-| Subscriptions | Stripe checkout, portal and signed subscription webhooks; optional lead quotas | Configure `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID`, `STRIPE_WEBHOOK_SECRET`, register `/api/webhooks/stripe` and test in Stripe test mode first; configure `FREE_LEAD_LIMIT` and `PRO_LEAD_LIMIT` only when agreed |
-| Hardening | Workspace audit trail, shared database rate limits on sensitive operations, readiness checks, expiring/revocable hashed API keys with read-only redacted lead access | Review security, backups, retention, load and monitoring; RLS requires the restricted role and deployment readiness verification |
+| Module         | Implemented capabilities                                                                                                                                             | Release requirements                                                                                                                                                                                             |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Permissions    | Owner, admin, manager and staff capability matrix; named custom roles; staff lead scope; owner-managed membership                                                    | Verify role boundaries with real users                                                                                                                                                                           |
+| CSV            | Mapped import, validation preview, duplicate-submit protection, export with formula escaping                                                                         | Test with representative files; limit 100 rows/28 KB per import and 5,000 rows per export                                                                                                                        |
+| Automation     | Lead-created/stage-changed rules, conditions, assignment, tasks, notes, durable runs and retries                                                                     | Set `CRON_SECRET`; current Vercel cron runs daily at 01:00 UTC. Configure an appropriate authenticated scheduler for faster processing                                                                           |
+| Communications | Email drafts, scheduled outbound email, Notification Service status polling, WhatsApp Cloud text replies and webhooks, selected-label Gmail preview import           | Configure Notification Service and `NOTIFICATION_TEMPLATE_CRM_MESSAGE`; confirm deliverability, recipient consent and opt-out behavior                                                                           |
+| Revenue        | Products, quotes, invoices, conversion, partial payment ledger, printable documents and weighted forecasting                                                         | Verify currency, tax and document requirements before business use; payment records are manual, not processing payments                                                                                          |
+| Intelligence   | Business-scoped CRM insights; optional AI responses using aggregate metrics                                                                                          | Optional `OPENAI_API_KEY` and `OPENAI_MODEL`; disclose AI data processing and do not enter personal information in prompts                                                                                       |
+| Subscriptions  | Stripe checkout, portal and signed subscription webhooks; optional lead quotas                                                                                       | Configure `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID`, `STRIPE_WEBHOOK_SECRET`, register `/api/webhooks/stripe` and test in Stripe test mode first; configure `FREE_LEAD_LIMIT` and `PRO_LEAD_LIMIT` only when agreed |
+| Hardening      | Workspace audit trail, shared database rate limits on sensitive operations, readiness checks, expiring/revocable hashed API keys with read-only redacted lead access | Review security, backups, retention, load and monitoring; RLS requires the restricted role and deployment readiness verification                                                                                 |
 
 Public demo visitors can explore seeded sample data across the new modules; billing, key creation, automation configuration and external email delivery are blocked. The repository contains additive migrations; review and apply them against a preview database before the coordinated release. Do not configure live Stripe, outbound email, or AI keys in public demos.
 
@@ -144,14 +187,12 @@ Owners can create, edit and remove up to 30 named custom roles in Team. Assign t
 
 Composite database foreign keys enforce matching business IDs for leads and contacts, lead tasks/notes/events, automation rules and runs, communications, sales documents and payment records. Migration validation stops on existing inconsistent rows; inspect and repair those deliberately before release. These write-time safeguards complement the RLS policies and per-user application authorization.
 
-
 ### Advanced communication providers
 
 - Email: the existing Notification Service returns a notification ID on acceptance. LeadLoop stores it and polls the authenticated `GET /api/v1/notifications/:id` status endpoint. Sent means accepted by the email transport, not confirmed inbox delivery. Legacy records without provider IDs cannot be tracked retroactively. Owners can refresh statuses; the existing authenticated cron also polls a bounded batch.
 - WhatsApp Cloud API: bind a single real workspace with `WHATSAPP_BUSINESS_ID`, phone-number ID, a supported explicit Graph version, access token, app secret, and verification token. Configure `/api/webhooks/whatsapp` as the Meta webhook and subscribe to message events. Only opted-in, non-opted-out contacts with a signed inbound text from the same number within 24 hours can receive a text reply. Ambiguous and unmatched contacts are skipped; status callbacks are signature-checked and never downgrade delivered/read states. An uncertain send is not automatically retried. No approved template broadcasts, media or paid campaign setup are included.
 - Gmail: bind a single real workspace with `GMAIL_BUSINESS_ID`, an OAuth client ID/secret, a refresh token for a dedicated authorized mailbox with the Gmail read-only scope, and the ID of a custom label (`Label_...`). Owners can manually sync ten labeled inbound email previews per page. Only unique active lead matches are imported, with provider ID deduplication; full bodies, attachments, unrelated mail, outbound Gmail messages and mailbox changes are not stored. Google OAuth verification/consent and a dedicated mailbox must be configured separately; there is no self-service OAuth onboarding or multi-mailbox sync yet.
 - Demo mode cannot send or sync through external providers. Credentials remain server-side. No live provider requests are part of local tests. Configure and test on an authorized staging workspace before the coordinated release.
-
 
 ### PostgreSQL RLS and database roles
 
@@ -170,6 +211,7 @@ The tenant migration enables restrictive policies on all 28 tenant-related table
 The real PostgreSQL tests intentionally omit tenant filters, attempt cross-tenant writes and join links, try reading auth credentials, verify no-context denial and exercise concurrent transactions. They also disable RLS within the disposable database to prove runtime fail-closed behavior.
 
 ### Advanced communication hub (Phase 10)
+
 - Gmail import remains owner-only and bound to one explicitly configured workspace and custom Gmail label. It imports up to 10 messages per page, checks the label on every message, matches a single active lead, and deduplicates provider IDs. Plain-text MIME bodies are bounded to 4,000 characters; HTML-only/oversized content falls back to a snippet. Attachment names, MIME type and byte size are retained (at most 20); no attachment bytes or download endpoint. Threads are filtered within the selected lead, not across customers. Older imported previews remain unchanged.
 - WhatsApp templates: set `WHATSAPP_WABA_ID` to the account owning the configured phone-number ID. The server queries Meta's catalog and supports currently approved **UTILITY**, body-only positional text templates from the first 100 definitions. No bulk campaigns, media, buttons, named parameters or marketing templates. Set up provider permissions and approved templates directly with Meta. Every send verifies the approved template revision against the preview and is explicit, single-contact, rate-limited and idempotent; the owner must record explicit opt-in evidence for the current phone (in addition to contact consent). Opt-out and phone edits revoke eligibility. Verified STOP suppresses the contact even when multiple leads share the phone.
 - Existing signed WhatsApp receipt handling tracks accepted/sent/delivered/read/failed outcomes; unconfirmed sends are not automatically retried. No provider credentials or live sending are required for the test suite.
@@ -199,6 +241,7 @@ Workspace owners can open **Integrations** to configure a custom HTTPS receiver,
 Before using webhooks, set a stable server-only `WEBHOOK_ENCRYPTION_KEY` generated with `openssl rand -base64 32`. Destination URLs (including token-bearing paths and queries) and HMAC signing secrets are encrypted with AES-256-GCM and endpoint/tenant-bound authenticated data. The signing secret is returned once. The endpoint starts paused and requires a successful synthetic test before enabling live events. Owners can pause, remove (erase ciphertext), retry failed deliveries, or manually process due jobs. Pausing cancels queued jobs, but cannot retract an already in-flight HTTPS request. Demo has fictional logs and blocks all external requests.
 
 Lead creation, canonical stage/custom pipeline changes, and archival enqueue events in the **same database transaction** via an invoker-rights trigger, regardless of whether the lead was created by the UI, CSV import or API. Payload fields are limited to IDs and stage metadata, not contact names, phone numbers, emails, lead titles or messages. Each POST uses:
+
 - JSON body `{id,event,version:1,occurredAt,data}`
 - `X-LeadLoop-Delivery` (stable delivery ID, deduplicate retries), `X-LeadLoop-Event`, `X-LeadLoop-Timestamp` (Unix seconds)
 - `X-LeadLoop-Signature: sha256=<hex HMAC-SHA256(secret, timestamp + "." + rawBody)>`. Verify the raw body and timestamp freshness before processing wherever supported.
@@ -206,7 +249,6 @@ Lead creation, canonical stage/custom pipeline changes, and archival enqueue eve
 Only public HTTPS domains with global IPv4 DNS answers on port 443 are supported. IP literals, local/private/reserved addresses, unsafe mixed DNS answers, credentials, fragments, and redirects are rejected. The vetted IPv4 address is pinned to the TLS connection while retaining hostname certificate verification. No response body or destination token appears in logs. HTTP 2xx means receiver acceptance, not completion of the downstream workflow. Delivery is at least once, unordered, and bounded to three attempts on transient errors with a seven-day queue lifetime. Failed deliveries can be explicitly retried within the lifetime. The daily protected Vercel cron at 02:00 UTC processes up to twelve due deliveries per invocation; manual processing handles up to six. Completed delivery logs are pruned after 30 days by the configured worker. Real-time high-volume delivery would require a more frequent scheduler or dedicated worker.
 
 Migration `20261129140000_integration_marketplace` adds the endpoint/outbox tables with restrictive tenant RLS and composite workspace foreign keys; release provisioning and readiness guards include the new tables and trigger. Real provider connectivity requires owner-supplied receiving URLs, an encryption key and `CRON_SECRET` for automatic processing. No native OAuth or vendor-specific connector publication is included.
-
 
 ### Enterprise monitoring and performance (Phase 14)
 

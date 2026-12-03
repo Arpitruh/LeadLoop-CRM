@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import {tenantRlsReady} from "@/lib/tenant-db";
+import { tenantRlsReady } from "@/lib/tenant-db";
 
 export const dynamic = "force-dynamic";
 
@@ -38,9 +38,13 @@ export async function GET() {
           WHERE table_schema = 'public' AND table_name = '_prisma_migrations'
         ) AS schema_ready
     `;
-    if (!rows[0]?.schema_ready || !await tenantRlsReady()) throw new Error("LeadLoop schema or RLS not installed");
+    if (!rows[0]?.schema_ready || !(await tenantRlsReady()))
+      throw new Error("LeadLoop schema or RLS not installed");
     return NextResponse.json({ status: "ready" }, { headers: { "Cache-Control": "no-store" } });
   } catch {
-    return NextResponse.json({ status: "unavailable" }, { status: 503, headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json(
+      { status: "unavailable" },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
   }
 }

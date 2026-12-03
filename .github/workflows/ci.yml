@@ -46,7 +46,7 @@ jobs:
           node --input-type=module -e 'import pg from "pg"; const c = new pg.Client({connectionString:process.env.DIRECT_URL}); await c.connect(); await c.query("CREATE ROLE leadloop_request LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB NOREPLICATION PASSWORD \x27ci-request-only\x27"); await c.query("GRANT leadloop_tenant TO leadloop_request"); await c.end();'
           echo 'TENANT_DATABASE_URL=postgresql://leadloop_request:ci-request-only@127.0.0.1:5432/leadloop_ci?schema=public' >> "$GITHUB_ENV"
       - name: Static checks
-        run: npm run lint && npm run typecheck
+        run: npm run format:check && npm run lint && npm run typecheck
       - name: Unit tests
         run: npm test
       - name: Real Postgres tests

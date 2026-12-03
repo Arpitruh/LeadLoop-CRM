@@ -1,4 +1,4 @@
-import {withApiMetrics} from "@/lib/api-metrics";
+import { withApiMetrics } from "@/lib/api-metrics";
 import { hasCapability } from "@/lib/permissions";
 import { requireSameOrigin } from "@/lib/origin";
 import { requireWorkspace, assertAssignee } from "@/lib/tenant";
@@ -18,41 +18,75 @@ async function handleGET(req: Request) {
     const stage = p.get("stage");
     const source = p.get("source");
     const assignee = p.get("assignee");
-    const pipeline = p.get("pipeline"), field = p.get("field"), value = p.get("fieldValue");
-    const custom=Boolean(field&&value);
-    const [pipelines,leadFields,contactFields]=await Promise.all([
-      pipeline&&pipeline!=="standard"?getPipelines(c.businessId):Promise.resolve([]),
-      custom?getFields(c.businessId,"LEAD"):Promise.resolve([]),
-      custom?getFields(c.businessId,"CONTACT"):Promise.resolve([]),
+    const pipeline = p.get("pipeline"),
+      field = p.get("field"),
+      value = p.get("fieldValue");
+    const custom = Boolean(field && value);
+    const [pipelines, leadFields, contactFields] = await Promise.all([
+      pipeline && pipeline !== "standard" ? getPipelines(c.businessId) : Promise.resolve([]),
+      custom ? getFields(c.businessId, "LEAD") : Promise.resolve([]),
+      custom ? getFields(c.businessId, "CONTACT") : Promise.resolve([]),
     ]);
-    if(pipeline && pipeline !== "standard" && !pipelines.some(x=>x.id===pipeline)) throw new ApiError(400,"INVALID_PIPELINE","Unknown pipeline");
-    const where: Prisma.LeadWhereInput = { ...visibleLeadWhere(c.businessId, c.user.id, c.role),
-      ...(pipeline ? {pipelineId:pipeline==="standard"?null:pipeline}:{}),
-      ...customFilter([...leadFields,...contactFields],field,value),
-      ...(stage && stages.includes(stage as typeof stages[number]) ? { stage: stage as typeof stages[number] } : {}),
-      ...(source && sources.includes(source as typeof sources[number]) ? { source: source as typeof sources[number] } : {}),
-      ...(assignee && hasCapability(c.role,"assign") ? { assignedToId: assignee === "unassigned" ? null : assignee } : {}),
-      ...(q ? { OR: [ { title: { contains: q, mode: "insensitive" } }, { contact: { name: { contains: q, mode: "insensitive" } } }, { contact: { phoneE164: { contains: q } } } ] } : {}),
+    if (pipeline && pipeline !== "standard" && !pipelines.some((x) => x.id === pipeline))
+      throw new ApiError(400, "INVALID_PIPELINE", "Unknown pipeline");
+    const where: Prisma.LeadWhereInput = {
+      ...visibleLeadWhere(c.businessId, c.user.id, c.role),
+      ...(pipeline ? { pipelineId: pipeline === "standard" ? null : pipeline } : {}),
+      ...customFilter([...leadFields, ...contactFields], field, value),
+      ...(stage && stages.includes(stage as (typeof stages)[number])
+        ? { stage: stage as (typeof stages)[number] }
+        : {}),
+      ...(source && sources.includes(source as (typeof sources)[number])
+        ? { source: source as (typeof sources)[number] }
+        : {}),
+      ...(assignee && hasCapability(c.role, "assign")
+        ? { assignedToId: assignee === "unassigned" ? null : assignee }
+        : {}),
+      ...(q
+        ? {
+            OR: [
+              { title: { contains: q, mode: "insensitive" } },
+              { contact: { name: { contains: q, mode: "insensitive" } } },
+              { contact: { phoneE164: { contains: q } } },
+            ],
+          }
+        : {}),
     };
     const [items, total] = await Promise.all([
-      c.db.lead.findMany({ where, orderBy: [{createdAt:"desc"},{id:"desc"}], skip: (page - 1) * size, take: size, include: { contact: true } }),
+      c.db.lead.findMany({
+        where,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        skip: (page - 1) * size,
+        take: size,
+        include: { contact: true },
+      }),
       c.db.lead.count({ where }),
     ]);
     return ok(items, 200, { page, size, total, pages: Math.ceil(total / size) });
-  } catch (e) { return fail(e); }
+  } catch (e) {
+    return fail(e);
+  }
 }
 async function handlePOST(req: Request) {
   try {
     requireSameOrigin(req);
     const c = await requireWorkspace();
     const input = createLeadSchema.parse(await jsonBody(req));
-    if (!hasCapability(c.role,"assign") && input.assignedToId && input.assignedToId !== c.user.id) throw new ApiError(403, "FORBIDDEN", "Staff cannot assign leads to teammates");
+    if (!hasCapability(c.role, "assign") && input.assignedToId && input.assignedToId !== c.user.id)
+      throw new ApiError(403, "FORBIDDEN", "Staff cannot assign leads to teammates");
     if (input.assignedToId) await assertAssignee(c, input.assignedToId);
     const business = await c.db.business.findUniqueOrThrow({ where: { id: c.businessId } });
-    const lead = await createLeadRecord({ businessId: c.businessId, userId: c.user.id, input, currencyCode: business.currencyCode });
+    const lead = await createLeadRecord({
+      businessId: c.businessId,
+      userId: c.user.id,
+      input,
+      currencyCode: business.currencyCode,
+    });
     return ok(lead, 201);
-  } catch (e) { return fail(e); }
+  } catch (e) {
+    return fail(e);
+  }
 }
 
-export const GET=withApiMetrics("/api/v1/leads","GET",handleGET);
-export const POST=withApiMetrics("/api/v1/leads","POST",handlePOST);
+export const GET = withApiMetrics("/api/v1/leads", "GET", handleGET);
+export const POST = withApiMetrics("/api/v1/leads", "POST", handlePOST);
