@@ -15,6 +15,8 @@ test("native themed scrollbars, accessible overflow controls and sticky content"
   await expect(right).toBeEnabled();
   await expect(left).toBeDisabled();
   await expect.poll(() => leads.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+  // Keep the pointer off every scrollbar while checking its resting theme colors.
+  await page.mouse.move(640, 12);
   const skin = (el: Element) => ({
     width: getComputedStyle(el, "::-webkit-scrollbar").width,
     thumb: getComputedStyle(el, "::-webkit-scrollbar-thumb").backgroundColor,
@@ -51,6 +53,7 @@ test("native themed scrollbars, accessible overflow controls and sticky content"
   await leads.evaluate((el) => el.scrollTo(0, 0));
   await page.getByRole("button", { name: "Toggle color theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.mouse.move(640, 12);
   expect((await leads.evaluate(skin)).thumb).toBe("rgb(129, 148, 160)");
   expect((await page.locator("html").evaluate(skin)).track).toBe("rgb(32, 48, 59)");
   await page.screenshot({ path: testInfo.outputPath("leads-dark.png") });
@@ -128,6 +131,7 @@ test("native themed scrollbars, accessible overflow controls and sticky content"
   expect(
     await menuViewport.evaluate((el) => getComputedStyle(el, "::-webkit-scrollbar").display),
   ).not.toBe("none");
+  await page.mouse.move(16, 12);
   expect((await menuViewport.evaluate(skin)).thumb).toBe("rgb(129, 148, 160)");
   await menuViewport.evaluate((el) => el.scrollTo(0, 1000));
   await expect.poll(() => menuViewport.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
@@ -137,6 +141,7 @@ test("native themed scrollbars, accessible overflow controls and sticky content"
   await page.getByRole("button", { name: "Notifications", exact: true }).click();
   const notifications = page.getByRole("dialog", { name: "Notification center" });
   await expect(notifications.locator(".notification-scroll")).toBeVisible();
+  await page.mouse.move(16, 12);
   expect((await notifications.locator(".notification-scroll").evaluate(skin)).thumb).toBe(
     "rgb(129, 148, 160)",
   );
