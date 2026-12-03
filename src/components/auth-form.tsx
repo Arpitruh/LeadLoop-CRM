@@ -130,34 +130,34 @@ export default function AuthForm({ mode }: { mode: Mode }) {
     }
   }
   return (
-    <main className="auth-grid min-h-screen grid lg:grid-cols-2">
-      <div className="hidden lg:flex flex-col justify-between bg-[#103f3c] text-white p-16">
+    <main className="auth-grid auth-form-page min-h-screen grid lg:grid-cols-2">
+      <div className="auth-hero hidden lg:flex flex-col justify-between">
         <Link href="/" className="heading text-3xl">
           ✦ LeadLoop.
         </Link>
         <div>
-          <span className="pill bg-white/10 text-teal-100">FOCUS ON WHAT MATTERS</span>
-          <h2 className="heading text-[54px] leading-tight mt-5">
+          <span className="pill auth-hero-badge">FOCUS ON WHAT MATTERS</span>
+          <h2 className="heading auth-hero-title leading-tight mt-5">
             Less admin.
             <br />
             More meaningful
             <br />
-            <span className="text-[#8be1c2]">conversations.</span>
+            <span className="auth-hero-accent">conversations.</span>
           </h2>
-          <p className="text-teal-100/75 mt-6 leading-relaxed max-w-sm">
+          <p className="auth-hero-copy mt-6 leading-relaxed max-w-sm">
             Keep leads moving, follow up on time, and win more relationships — one workspace for
             your whole team.
           </p>
         </div>
-        <p className="text-sm text-teal-100/60">LeadLoop CRM · Built for focused teams</p>
+        <p className="auth-hero-footer text-sm">LeadLoop CRM · Built for focused teams</p>
       </div>
-      <div className="flex flex-col items-center justify-center px-5 py-16">
+      <div className="auth-form-pane flex flex-col items-center justify-center px-5 py-10 sm:py-16">
         <div className="w-full max-w-[410px]">
-          <Link href="/" className="lg:hidden heading text-2xl text-teal-800 block mb-10">
+          <Link href="/" className="auth-link lg:hidden heading text-2xl block mb-10">
             ✦ LeadLoop.
           </Link>
-          <span className="pill bg-teal-100 text-teal-800">YOUR CRM STARTS HERE</span>
-          <h1 className="heading text-4xl mt-5">{title}</h1>
+          <span className="pill auth-badge">YOUR CRM STARTS HERE</span>
+          <h1 className="heading text-3xl sm:text-4xl mt-5">{title}</h1>
           <p className="text-sm muted mt-3 mb-9">{description}</p>
           <form onSubmit={submit} className="space-y-5">
             {mode === "signup" && (
@@ -166,10 +166,11 @@ export default function AuthForm({ mode }: { mode: Mode }) {
                   Full name
                 </label>
                 <div className="relative">
-                  <UserRound aria-hidden="true" className="field-icon text-slate-400" size={18} />
+                  <UserRound aria-hidden="true" className="field-icon" size={18} />
                   <input
                     className="field field-with-icon"
                     id="name"
+                    autoComplete="name"
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
@@ -184,11 +185,12 @@ export default function AuthForm({ mode }: { mode: Mode }) {
                   Email address
                 </label>
                 <div className="relative">
-                  <Mail aria-hidden="true" className="field-icon text-slate-400" size={18} />
+                  <Mail aria-hidden="true" className="field-icon" size={18} />
                   <input
                     className="field field-with-icon"
                     id="email"
                     type="email"
+                    autoComplete="email"
                     required
                     value={email}
                     onChange={(e) => {
@@ -207,17 +209,18 @@ export default function AuthForm({ mode }: { mode: Mode }) {
                     {mode === "reset" ? "New password" : "Password"}
                   </label>
                   {mode === "login" && (
-                    <Link href="/forgot-password" className="text-xs font-bold text-teal-700">
+                    <Link href="/forgot-password" className="auth-link text-xs font-bold">
                       Forgot password?
                     </Link>
                   )}
                 </div>
                 <div className="relative">
-                  <LockKeyhole aria-hidden="true" className="field-icon text-slate-400" size={18} />
+                  <LockKeyhole aria-hidden="true" className="field-icon" size={18} />
                   <input
                     className="field field-with-icon"
                     id="password"
                     type="password"
+                    autoComplete={mode === "login" ? "current-password" : "new-password"}
                     required
                     minLength={mode === "login" ? 1 : 10}
                     value={password}
@@ -252,7 +255,7 @@ export default function AuthForm({ mode }: { mode: Mode }) {
             {mode === "login" && (
               <button
                 type="button"
-                className="w-full text-sm font-semibold text-teal-700 hover:underline disabled:opacity-50"
+                className="auth-resend auth-link w-full text-sm font-semibold"
                 disabled={!email.trim() || loading || resending || resendRequested}
                 onClick={resendVerification}
               >
@@ -265,8 +268,8 @@ export default function AuthForm({ mode }: { mode: Mode }) {
             )}
           </form>
           {mode === "login" && (
-            <div className="mt-6 rounded-2xl border border-teal-200 bg-teal-50/60 p-4">
-              <h2 className="font-bold text-sm text-teal-900">Explore LeadLoop instantly</h2>
+            <div className="auth-demo mt-6 rounded-2xl border p-4">
+              <h2 className="font-bold text-sm auth-demo-title">Explore LeadLoop instantly</h2>
               <p className="text-xs muted mt-1 mb-3">
                 No account required. Try sample leads, reports and follow-ups in your own temporary
                 demo.
@@ -284,10 +287,7 @@ export default function AuthForm({ mode }: { mode: Mode }) {
           )}
           <p className="text-center text-sm muted mt-8">
             {mode === "signup" ? "Already have an account? " : "New to LeadLoop? "}
-            <Link
-              className="text-teal-700 font-bold"
-              href={mode === "signup" ? "/login" : "/signup"}
-            >
+            <Link className="auth-link font-bold" href={mode === "signup" ? "/login" : "/signup"}>
               {mode === "signup" ? "Sign in" : "Create an account"}
             </Link>
           </p>
