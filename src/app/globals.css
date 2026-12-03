@@ -2702,3 +2702,408 @@ html[data-theme="dark"] .calendar-task-dialog input[type="datetime-local"] {
     padding: 8px;
   }
 }
+
+/* Global native scrollbars — one theme across pages, dialogs, portals and inputs.
+   Standard properties cover Firefox; the pseudo elements give Blink/WebKit
+   rounded thumbs and separate hover/active colors without replacing scrolling. */
+:root {
+  --scrollbar-size: 11px;
+  --scrollbar-track: #edf2f3;
+  --scrollbar-thumb: #748892;
+  --scrollbar-hover: #327e78;
+  --scrollbar-active: #0f766e;
+  --focus-ring: #0f766e;
+}
+html[data-theme="dark"] {
+  --scrollbar-track: #20303b;
+  --scrollbar-thumb: #8194a0;
+  --scrollbar-hover: #67c6b7;
+  --scrollbar-active: #42bfae;
+  --focus-ring: #67d9c4;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+.glass-select-viewport[data-radix-select-viewport] {
+  /* Radix intentionally hides its native scrollbar; restore it without
+     removing the accessible menu scrolling or scroll up/down controls. */
+  scrollbar-width: thin !important;
+}
+@supports selector(::-webkit-scrollbar) {
+  *,
+  .command-results,
+  .lead-table-scroll {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+  .glass-select-viewport[data-radix-select-viewport] {
+    scrollbar-width: auto !important;
+    scrollbar-color: auto !important;
+  }
+  *::-webkit-scrollbar {
+    width: var(--scrollbar-size);
+    height: var(--scrollbar-size);
+  }
+  .glass-select-viewport[data-radix-select-viewport]::-webkit-scrollbar {
+    display: block !important;
+  }
+  *::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+    border-radius: 999px;
+  }
+  *::-webkit-scrollbar-thumb {
+    border: 2px solid var(--scrollbar-track);
+    border-radius: 999px;
+    background: var(--scrollbar-thumb);
+    min-height: 28px;
+    min-width: 28px;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-hover);
+  }
+  *::-webkit-scrollbar-thumb:active {
+    background: var(--scrollbar-active);
+  }
+  *::-webkit-scrollbar-corner {
+    background: var(--scrollbar-track);
+  }
+}
+html {
+  scroll-padding-block-start: 80px;
+}
+@media (max-width: 1023px) {
+  html {
+    scroll-padding-block-end: calc(76px + env(safe-area-inset-bottom));
+  }
+}
+.sidebar-inner {
+  min-height: 0;
+}
+.sidebar-inner > :not(.sidebar-nav) {
+  flex-shrink: 0;
+}
+.sidebar-nav {
+  min-height: 0;
+  padding-bottom: 12px;
+  scrollbar-gutter: stable;
+  overscroll-behavior-y: contain;
+  scroll-padding-block: 12px;
+}
+.glass-select-viewport,
+.command-results,
+.notification-scroll,
+.record-preview,
+.conversation-history,
+.conversation-reply,
+.reply-text,
+.communication-compose,
+.workflow-rule-list,
+.calendar-lead-results,
+.calendar-task-dialog,
+.lead-column-dialog,
+.lead-row-menu,
+.inbox-list {
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+}
+.record-preview {
+  scroll-padding-block-start: 68px;
+}
+.glass-select-viewport {
+  scroll-padding-block: 8px;
+}
+.glass-select-scroll {
+  background: var(--glass-sheen), var(--surface);
+  border-block: 1px solid var(--line);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+/* Overflow-aware regions use native scrolling and keyboard navigation, with
+   controls above wide data rather than burying the horizontal bar below rows. */
+.scroll-region,
+.scroll-region-frame {
+  min-width: 0;
+  max-width: 100%;
+}
+.scroll-region-frame {
+  position: relative;
+}
+.scroll-region-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 12px;
+  border-block-end: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+}
+.scroll-region-hint,
+.scroll-region-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.scroll-region-button {
+  min-width: 30px;
+  min-height: 30px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  background: var(--glass-sheen), var(--surface);
+}
+.scroll-region-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.scroll-region-viewport {
+  max-width: 100%;
+  min-width: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior-x: contain;
+  scroll-padding-block-start: 48px;
+  --scrollbar-size: 12px;
+}
+.scroll-region-frame::before,
+.scroll-region-frame::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset-block: 0 var(--scrollbar-size, 11px);
+  width: 15px;
+  opacity: 0;
+  z-index: 8;
+  transition: opacity 150ms ease;
+}
+.scroll-region-frame::before {
+  inset-inline-start: 0;
+  background: linear-gradient(to right, #132c3c29, transparent);
+}
+.scroll-region-frame::after {
+  inset-inline-end: var(--scrollbar-size, 11px);
+  background: linear-gradient(to left, #132c3c29, transparent);
+}
+.scroll-region-frame[data-left="true"]::before,
+.scroll-region-frame[data-right="true"]::after {
+  opacity: 1;
+}
+html[data-theme="dark"] .scroll-region-frame::before {
+  background: linear-gradient(to right, #02060966, transparent);
+}
+html[data-theme="dark"] .scroll-region-frame::after {
+  background: linear-gradient(to left, #02060966, transparent);
+}
+.scroll-region-table .scroll-region-viewport {
+  max-height: min(68dvh, 720px);
+}
+.scroll-region-table .table:not(.lead-custom-table) {
+  min-width: 480px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.scroll-region-table .table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 1px 0 var(--line);
+}
+.scroll-region-table .table tbody tr:focus-within {
+  background: var(--row-hover);
+}
+@media (min-width: 1024px) {
+  .scroll-region-table .lead-custom-table thead th.lead-pin-cell {
+    z-index: 6;
+  }
+}
+.scroll-region-viewport:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Bounded pipeline canvas keeps lane headings, counts and the bottom scrollbar
+   accessible even with hundreds of leads. The drag overlay escapes this region. */
+.scroll-region-board {
+  --scrollbar-size: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--surface);
+}
+.scroll-region-board .scroll-region-viewport {
+  max-height: min(72dvh, 760px);
+  background: var(--bg);
+}
+.pipeline-columns {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  width: max-content;
+  min-width: 100%;
+  padding: 12px;
+}
+.pipeline-column {
+  width: 264px;
+  flex-shrink: 0;
+  min-height: 350px;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface) 64%, var(--bg));
+}
+.pipeline-column[data-over="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.pipeline-column-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--ink) 9%, transparent);
+}
+.pipeline-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 23px;
+  padding: 2px 7px;
+  border-radius: 99px;
+  font-weight: 650;
+  font-size: 11px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.pipeline-card {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 11px;
+  margin-bottom: 8px;
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--ink) 5%, transparent);
+  transition:
+    border-color 150ms,
+    box-shadow 150ms;
+}
+.pipeline-card:hover,
+.pipeline-card:focus-within {
+  border-color: var(--accent);
+  box-shadow: var(--shadow);
+}
+.pipeline-card[data-dragging="true"] {
+  opacity: 0.35;
+}
+.pipeline-drag-handle {
+  padding: 4px;
+  touch-action: none;
+  cursor: grab;
+}
+.pipeline-drag-handle:active {
+  cursor: grabbing;
+}
+.pipeline-drag-overlay {
+  box-shadow: var(--shadow-float);
+  border-color: var(--accent);
+  cursor: grabbing;
+}
+.pipeline-value {
+  margin-top: 11px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+/* Shared, visible keyboard focus and button feedback in either theme. */
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.field:focus {
+  outline: none;
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 18%, transparent);
+}
+.field:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+.icon-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+@media (max-width: 639px) {
+  .scroll-region-table .scroll-region-viewport {
+    max-height: min(60dvh, 540px);
+  }
+  .scroll-region-board .scroll-region-viewport {
+    max-height: min(64dvh, 660px);
+  }
+  .scroll-region-button {
+    min-width: 40px;
+    min-height: 38px;
+  }
+  .pipeline-columns {
+    padding: 8px;
+    gap: 8px;
+  }
+  .pipeline-column {
+    width: min(264px, calc(100vw - 70px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-region-frame::before,
+  .scroll-region-frame::after,
+  .pipeline-card {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  *,
+  .glass-select-viewport[data-radix-select-viewport] {
+    scrollbar-color: auto !important;
+    scrollbar-width: auto !important;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: ButtonText;
+    border-color: Canvas;
+  }
+  *::-webkit-scrollbar-track,
+  *::-webkit-scrollbar-corner {
+    background: Canvas;
+  }
+  :focus-visible {
+    outline-color: Highlight;
+  }
+}
+@media print {
+  .scroll-region-toolbar,
+  .scroll-region-frame::before,
+  .scroll-region-frame::after {
+    display: none;
+  }
+  .scroll-region-viewport,
+  .scroll-region-table .scroll-region-viewport {
+    max-height: none;
+    overflow: visible;
+    scrollbar-gutter: auto;
+  }
+  .scroll-region-table .table:not(.lead-custom-table) {
+    min-width: 0;
+  }
+  .scroll-region-table .table thead th {
+    position: static;
+  }
+}

@@ -1,3 +1,4 @@
+import ScrollRegion from "@/components/scroll-region";
 import { stageName } from "@/components/ui";
 import type { BuiltReport, ReportMetric } from "@/lib/report-builder";
 export const groupOptions = {
@@ -161,7 +162,7 @@ export default function CustomReportResult({ result }: { result: BuiltReport }) 
         {result.groups.length === 0 ? (
           <p className="text-sm muted mt-3">No matching leads. Try another filter or period.</p>
         ) : (
-          <div className="overflow-x-auto mt-3">
+          <ScrollRegion label="Report results" className="mt-3">
             <table className="table min-w-[760px]">
               <thead>
                 <tr>
@@ -198,7 +199,7 @@ export default function CustomReportResult({ result }: { result: BuiltReport }) 
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         )}
       </div>
     </div>

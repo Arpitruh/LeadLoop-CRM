@@ -1,3 +1,4 @@
+import ScrollRegion from "@/components/scroll-region";
 import { tenantDb } from "@/lib/tenant-db";
 import type { Prisma } from "@/generated/prisma/client";
 import { formatMoney, sourceName } from "@/components/ui";
@@ -125,67 +126,71 @@ export default async function AdvancedReports({
           </div>
         ))}
       </div>
-      <section className="card overflow-x-auto p-5">
+      <section className="card p-5">
         <h2 className="heading text-lg mb-4">Source performance</h2>
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Source</th>
-              <th>Leads</th>
-              <th>Won</th>
-              <th>Win rate</th>
-              <th>Won value</th>
-            </tr>
-          </thead>
-          <tbody>
-            {[...new Set(sources.map((s) => s.source))].map((source) => {
-              const g = totals(sources.filter((s) => s.source === source));
-              return (
-                <tr key={source}>
-                  <td>{sourceName[source]}</td>
-                  <td>{g.leads}</td>
-                  <td>{g.won}</td>
-                  <td>{g.rate === null ? "—" : g.rate + "%"}</td>
-                  <td>
-                    <Values values={g.wonValues} />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <ScrollRegion label="Source performance">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Source</th>
+                <th>Leads</th>
+                <th>Won</th>
+                <th>Win rate</th>
+                <th>Won value</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...new Set(sources.map((s) => s.source))].map((source) => {
+                const g = totals(sources.filter((s) => s.source === source));
+                return (
+                  <tr key={source}>
+                    <td>{sourceName[source]}</td>
+                    <td>{g.leads}</td>
+                    <td>{g.won}</td>
+                    <td>{g.rate === null ? "—" : g.rate + "%"}</td>
+                    <td>
+                      <Values values={g.wonValues} />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </ScrollRegion>
       </section>
-      <section className="card overflow-x-auto p-5">
+      <section className="card p-5">
         <h2 className="heading text-lg mb-4">Team performance</h2>
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Teammate</th>
-              <th>Leads</th>
-              <th>Won</th>
-              <th>Won value</th>
-            </tr>
-          </thead>
-          <tbody>
-            {[...new Set(owners.map((o) => o.assignedToId))].map((id) => {
-              const g = totals(owners.filter((o) => o.assignedToId === id));
-              return (
-                <tr key={id ?? "unassigned"}>
-                  <td>
-                    {id
-                      ? (members.find((m) => m.userId === id)?.user.name ?? "Former member")
-                      : "Unassigned"}
-                  </td>
-                  <td>{g.leads}</td>
-                  <td>{g.won}</td>
-                  <td>
-                    <Values values={g.wonValues} />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <ScrollRegion label="Team performance">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Teammate</th>
+                <th>Leads</th>
+                <th>Won</th>
+                <th>Won value</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...new Set(owners.map((o) => o.assignedToId))].map((id) => {
+                const g = totals(owners.filter((o) => o.assignedToId === id));
+                return (
+                  <tr key={id ?? "unassigned"}>
+                    <td>
+                      {id
+                        ? (members.find((m) => m.userId === id)?.user.name ?? "Former member")
+                        : "Unassigned"}
+                    </td>
+                    <td>{g.leads}</td>
+                    <td>{g.won}</td>
+                    <td>
+                      <Values values={g.wonValues} />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </ScrollRegion>
         <p className="text-xs muted mt-3">Current assignments, scoped to accessible leads.</p>
       </section>
     </div>

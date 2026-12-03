@@ -1,4 +1,5 @@
 "use client";
+import ScrollRegion from "@/components/scroll-region";
 import { GlassSelect } from "@/components/glass-select";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -154,7 +155,7 @@ export default function TeamPanel({
           <UsersRound className="text-teal-700" size={20} />
           <h2 className="heading text-lg">Team members ({members.length})</h2>
         </div>
-        <div className="overflow-x-auto">
+        <ScrollRegion label="Team members">
           <table className="table">
             <thead>
               <tr>
@@ -214,12 +215,12 @@ export default function TeamPanel({
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       </section>
       <section className="card overflow-hidden">
         <h2 className="heading text-lg px-6 py-5 border-b border-slate-100">Invitations</h2>
         {invitations.length ? (
-          <div className="overflow-x-auto">
+          <ScrollRegion label="Invitations">
             <table className="table">
               <thead>
                 <tr>
@@ -248,7 +249,7 @@ export default function TeamPanel({
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         ) : (
           <p className="p-6 text-sm muted">No invitations yet.</p>
         )}

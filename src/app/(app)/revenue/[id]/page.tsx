@@ -1,3 +1,4 @@
+import ScrollRegion from "@/components/scroll-region";
 import { notFound } from "next/navigation";
 import { requirePageWorkspace } from "@/lib/page-workspace";
 import { hasCapability } from "@/lib/permissions";
@@ -19,7 +20,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   });
   const items = documentItems.parse(d.items);
   return (
-    <div className="card p-8 max-w-3xl">
+    <div className="card p-4 sm:p-8 max-w-3xl">
       <div className="flex justify-between flex-wrap gap-3">
         <div>
           <p className="font-bold text-teal-700">{d.business.name}</p>
@@ -35,26 +36,28 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         <p className="font-bold">{lead?.contact.name ?? "Archived customer"}</p>
         <p className="text-sm">{lead?.contact.email}</p>
       </div>
-      <table className="table">
-        <thead>
-          <tr>
-            <th>Item</th>
-            <th>Qty</th>
-            <th>Unit price</th>
-            <th>Total</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((i, n) => (
-            <tr key={n}>
-              <td>{i.name}</td>
-              <td>{i.quantity}</td>
-              <td>{formatMoney(i.unitPriceMinor, d.currencyCode)}</td>
-              <td>{formatMoney(i.quantity * i.unitPriceMinor, d.currencyCode)}</td>
+      <ScrollRegion label="Document items">
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Qty</th>
+              <th>Unit price</th>
+              <th>Total</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {items.map((i, n) => (
+              <tr key={n}>
+                <td>{i.name}</td>
+                <td>{i.quantity}</td>
+                <td>{formatMoney(i.unitPriceMinor, d.currencyCode)}</td>
+                <td>{formatMoney(i.quantity * i.unitPriceMinor, d.currencyCode)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </ScrollRegion>
       <div className="text-right mt-6">
         <p>
           Total: <strong>{formatMoney(d.totalMinor, d.currencyCode)}</strong>
