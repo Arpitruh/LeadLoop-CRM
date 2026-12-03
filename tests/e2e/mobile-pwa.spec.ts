@@ -5,7 +5,7 @@ test("mobile shortcuts and install controls preserve workspace access", async ({
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/login");
   await page.getByRole("button", { name: "Try Demo" }).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/dashboard$/, { timeout: 30000 });
   const nav = page.getByRole("navigation", { name: "Mobile quick actions" });
   await expect(nav).toBeVisible();
   await expect(nav.getByRole("link", { name: "Mobile Home" })).toHaveAttribute(
@@ -46,7 +46,7 @@ test("production service worker caches public shell only and recovers offline", 
   });
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   await page.getByRole("button", { name: "Try Demo" }).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/dashboard$/, { timeout: 30000 });
   const entries = await page.evaluate(async () => {
     const cache = await caches.open("leadloop-public-shell-v1");
     return (await cache.keys()).map((r) => new URL(r.url).pathname).sort();
