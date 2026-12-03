@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { ApiError } from "@/lib/http";
+import { workflowTemplates } from "./automation-definition";
 import { seedWorkspaceRecords } from "./seed-workspace";
 
 export const DEMO_COOKIE = "ll_demo";
@@ -377,6 +378,32 @@ export async function createDemo() {
           completedAt: now,
         },
       });
+      // Sample history illustrates outcomes only; demo jobs never execute.
+      for (const [index, template] of workflowTemplates.slice(1).entries()) {
+        const sample = await tx.automationRule.create({
+          data: { businessId, ...template.rule, name: template.rule.name + " (sample)" },
+        });
+        const states =
+          index === 0 ? (["DONE", "FAILED"] as const) : (["CANCELLED", "PENDING"] as const);
+        for (const [j, state] of states.entries()) {
+          await tx.automationRun.create({
+            data: {
+              businessId,
+              ruleId: sample.id,
+              ruleName: sample.name,
+              ruleRevision: sample.updatedAt,
+              leadId: `${businessId}-lead-${index * 2 + j + 1}`,
+              eventId: `demo-workflow-${hash}-${index}-${j}`,
+              action: template.rule.action,
+              state,
+              attempts: state === "FAILED" ? 3 : state === "DONE" ? 1 : 0,
+              runAt: state === "PENDING" ? new Date(now.getTime() + 86400000) : now,
+              completedAt: state === "PENDING" ? null : now,
+              error: state === "FAILED" ? "Step 2: Sample draft could not be saved." : null,
+            },
+          });
+        }
+      }
       await tx.workspaceAudit.create({
         data: {
           businessId,

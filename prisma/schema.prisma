@@ -438,6 +438,7 @@ model AutomationRule {
   delayMinutes Int             @default(0)
   enabled      Boolean         @default(true)
   createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @default(now()) @updatedAt
   business     Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
   runs         AutomationRun[]
 
@@ -446,21 +447,23 @@ model AutomationRule {
 }
 
 model AutomationRun {
-  id          String         @id @default(cuid())
-  businessId  String
-  ruleId      String
-  leadId      String
-  eventId     String
-  action      Json
-  state       String         @default("PENDING")
-  attempts    Int            @default(0)
-  runAt       DateTime
-  error       String?
-  createdAt   DateTime       @default(now())
-  completedAt DateTime?
-  business    Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  rule        AutomationRule @relation(fields: [businessId, ruleId], references: [businessId, id], onDelete: Cascade)
-  lead        Lead           @relation(fields: [businessId, leadId], references: [businessId, id], onDelete: Cascade)
+  id           String         @id @default(cuid())
+  businessId   String
+  ruleId       String
+  leadId       String
+  eventId      String
+  action       Json
+  ruleName     String?
+  ruleRevision DateTime?
+  state        String         @default("PENDING")
+  attempts     Int            @default(0)
+  runAt        DateTime
+  error        String?
+  createdAt    DateTime       @default(now())
+  completedAt  DateTime?
+  business     Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  rule         AutomationRule @relation(fields: [businessId, ruleId], references: [businessId, id], onDelete: Cascade)
+  lead         Lead           @relation(fields: [businessId, leadId], references: [businessId, id], onDelete: Cascade)
 
   @@unique([ruleId, eventId])
   @@index([state, runAt])

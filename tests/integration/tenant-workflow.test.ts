@@ -861,6 +861,195 @@ describe("extended business modules", () => {
       await prisma.leadTask.count({ where: { leadId: data.id, title: "Automated follow-up" } }),
     ).toBe(1);
   });
+  it("previews, snapshots and runs ordered workflows once, rolls back failures and manages retries", async () => {
+    const { POST: automation, GET: history } = await import("@/app/api/v1/automations/route");
+    const { processAutomationJobs, enqueueAutomations } = await import("@/lib/automation");
+    const send = (body: object) => automation(makeRequest("/automations", "POST", body));
+    select(aId, ownerA);
+    const contact = await prisma.contact.create({
+      data: { businessId: aId, name: "Workflow fixture" },
+    });
+    const lead = await prisma.lead.create({
+      data: {
+        businessId: aId,
+        contactId: contact.id,
+        title: "Workflow fixture",
+        stage: "CONTACTED",
+        source: "OTHER",
+        valueMinor: 20000,
+      },
+    });
+    const tag = await prisma.tag.create({ data: { businessId: aId, name: "Workflow fixture" } });
+    const doomedTag = await prisma.tag.create({
+      data: { businessId: aId, name: "Workflow rollback fixture" },
+    });
+    const value = {
+      name: "Workflow sequence fixture",
+      trigger: "STAGE_CHANGED",
+      enabled: true,
+      delayMinutes: 0,
+      condition: {
+        match: "ALL",
+        stage: "CONTACTED",
+        source: "OTHER",
+        minValueMinor: 10000,
+        currencyCode: "INR",
+      },
+      action: {
+        type: "SEQUENCE",
+        steps: [
+          { type: "ASSIGN", userId: staffA },
+          { type: "TASK", title: "Snapshot task", dueHours: 24, taskType: "EMAIL" },
+          { type: "NOTE", body: "Snapshot note" },
+          { type: "ADD_TAG", tagId: tag.id },
+          { type: "EMAIL_DRAFT", subject: "Snapshot draft", body: "Draft only" },
+        ],
+      },
+    };
+    try {
+      const before = await prisma.automationRun.count({ where: { leadId: lead.id } });
+      const preview = await send({ kind: "preview", leadId: lead.id, value });
+      expect(preview.status).toBe(200);
+      expect((await preview.json()).data).toMatchObject({
+        matched: true,
+        steps: [{ number: 1 }, { number: 2 }, { number: 3 }, { number: 4 }, { number: 5 }],
+      });
+      expect(await prisma.automationRun.count({ where: { leadId: lead.id } })).toBe(before);
+      expect(await prisma.note.count({ where: { leadId: lead.id } })).toBe(0);
+      expect((await send({ kind: "preview", leadId: foreignLeadId, value })).status).toBe(404);
+      expect(
+        (
+          await send({
+            kind: "save",
+            value: { ...value, action: { type: "ASSIGN", userId: ownerB } },
+          })
+        ).status,
+      ).toBe(400);
+      select(aId, staffB);
+      expect((await send({ kind: "preview", leadId: lead.id, value })).status).toBe(403);
+      select(aId, ownerA);
+      const savedResponse = await send({ kind: "save", value });
+      expect(savedResponse.status).toBe(200);
+      const { data: saved } = await savedResponse.json();
+      const enqueue = (eventId: string) =>
+        tenantDb(aId).$transaction((tx) => enqueueAutomations(tx, lead, eventId, "STAGE_CHANGED"));
+      await enqueue("workflow-fixture-" + run);
+      await enqueue("workflow-fixture-" + run);
+      const pending = await prisma.automationRun.findFirstOrThrow({ where: { ruleId: saved.id } });
+      expect(await prisma.automationRun.count({ where: { ruleId: saved.id } })).toBe(1);
+      const edited = {
+        ...value,
+        name: "Edited workflow fixture",
+        action: { type: "NOTE", body: "Edited note" },
+      };
+      expect(
+        (
+          await send({
+            kind: "save",
+            id: saved.id,
+            expectedUpdatedAt: saved.updatedAt,
+            value: edited,
+          })
+        ).status,
+      ).toBe(200);
+      expect(
+        (await send({ kind: "save", id: saved.id, expectedUpdatedAt: saved.updatedAt, value }))
+          .status,
+      ).toBe(409);
+      await processAutomationJobs(aId);
+      await processAutomationJobs(aId);
+      expect(
+        await prisma.automationRun.findUniqueOrThrow({ where: { id: pending.id } }),
+      ).toMatchObject({ state: "DONE", attempts: 1, ruleName: value.name, action: value.action });
+      expect(await prisma.lead.findUniqueOrThrow({ where: { id: lead.id } })).toMatchObject({
+        assignedToId: staffA,
+      });
+      expect(await prisma.leadTask.findMany({ where: { leadId: lead.id } })).toMatchObject([
+        { title: "Snapshot task", assignedToId: staffA, type: "EMAIL" },
+      ]);
+      expect(await prisma.note.findMany({ where: { leadId: lead.id } })).toMatchObject([
+        { body: "Snapshot note" },
+      ]);
+      expect(await prisma.leadTag.count({ where: { leadId: lead.id, tagId: tag.id } })).toBe(1);
+      expect(await prisma.communication.findMany({ where: { leadId: lead.id } })).toMatchObject([
+        { subject: "Snapshot draft", status: "DRAFT", actorId: staffA },
+      ]);
+      await enqueue("workflow-cancel-" + run);
+      expect((await send({ kind: "toggle", id: saved.id, enabled: false })).status).toBe(200);
+      expect(
+        await prisma.automationRun.findFirstOrThrow({
+          where: { ruleId: saved.id, eventId: "workflow-cancel-" + run },
+        }),
+      ).toMatchObject({ state: "CANCELLED" });
+      const failure = await send({
+        kind: "save",
+        value: {
+          ...value,
+          name: "Rollback workflow fixture",
+          action: {
+            type: "SEQUENCE",
+            steps: [
+              { type: "NOTE", body: "Must roll back" },
+              { type: "ADD_TAG", tagId: doomedTag.id },
+            ],
+          },
+        },
+      });
+      expect(failure.status).toBe(200);
+      const { data: failedRule } = await failure.json();
+      await enqueue("workflow-failure-" + run);
+      const job = await prisma.automationRun.findFirstOrThrow({ where: { ruleId: failedRule.id } });
+      await prisma.tag.delete({ where: { id: doomedTag.id } });
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        await prisma.$executeRaw`UPDATE "AutomationRun" SET "runAt"=CURRENT_TIMESTAMP - INTERVAL '1 second' WHERE id=${job.id}`;
+        await processAutomationJobs(aId);
+        expect(
+          await prisma.automationRun.findUniqueOrThrow({ where: { id: job.id } }),
+        ).toMatchObject({
+          state: attempt === 3 ? "FAILED" : "PENDING",
+          attempts: attempt,
+          error: expect.stringContaining("Step 2"),
+        });
+        expect(
+          await prisma.note.count({ where: { leadId: lead.id, body: "Must roll back" } }),
+        ).toBe(0);
+      }
+      const historyResponse = await history(
+        makeRequest("/automations?state=FAILED&ruleId=" + failedRule.id),
+      );
+      expect(historyResponse.status).toBe(200);
+      expect((await historyResponse.json()).data.runs).toMatchObject([
+        { id: job.id, ruleName: failedRule.name },
+      ]);
+      select(bId, ownerB);
+      expect((await send({ kind: "retryRun", id: job.id })).status).toBe(409);
+      select(aId, ownerA);
+      expect((await send({ kind: "retryRun", id: job.id })).status).toBe(200);
+      expect(await prisma.automationRun.findUniqueOrThrow({ where: { id: job.id } })).toMatchObject(
+        { state: "PENDING", attempts: 0, completedAt: null },
+      );
+      expect((await send({ kind: "cancelRun", id: job.id })).status).toBe(200);
+      expect(await prisma.automationRun.findUniqueOrThrow({ where: { id: job.id } })).toMatchObject(
+        { state: "CANCELLED" },
+      );
+    } finally {
+      await prisma.automationRule.deleteMany({
+        where: {
+          businessId: aId,
+          name: {
+            in: [
+              "Workflow sequence fixture",
+              "Edited workflow fixture",
+              "Rollback workflow fixture",
+            ],
+          },
+        },
+      });
+      await prisma.lead.delete({ where: { id: lead.id } });
+      await prisma.contact.delete({ where: { id: contact.id } });
+      await prisma.tag.deleteMany({ where: { id: { in: [tag.id, doomedTag.id] } } });
+    }
+  }, 30000);
   it("scopes communication history and operations to accessible leads", async () => {
     const { POST: communication, GET: listCommunications } =
       await import("@/app/api/v1/communications/route");
