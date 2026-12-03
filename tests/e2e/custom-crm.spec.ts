@@ -11,7 +11,7 @@ test("demo showcases custom pipeline and fields without settings writes", async 
   await expect(page.getByRole("heading", { name: "Discovery", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Signed", exact: true })).toBeVisible();
   await page.getByRole("link", { name: "New lead", exact: true }).click();
-  await expect(page.getByLabel("Pipeline", { exact: true })).toBeVisible();
+  await expect(page.getByRole("main").getByLabel("Pipeline", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Priority", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Client segment", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Settings", exact: true }).click();

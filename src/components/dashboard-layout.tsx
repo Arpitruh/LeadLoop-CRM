@@ -28,8 +28,8 @@ import {
   normalizeDashboard,
   type WidgetId,
 } from "@/lib/dashboard-layout";
-import { useUiPreference } from "@/lib/ui-preferences";
-import { TOUR_EVENT } from "./workspace-tour";
+import { useHydrated, useUiPreference } from "@/lib/ui-preferences";
+import WorkspaceTour from "./workspace-tour";
 
 function Widget({
   id,
@@ -135,6 +135,8 @@ export default function DashboardLayout({
   widgets: Record<WidgetId, ReactNode>;
 }) {
   const [editing, setEditing] = useState(false);
+  const [tour, setTour] = useState(false);
+  const hydrated = useHydrated();
   const [preference, setPreference] = useUiPreference(
     "leadloop:dashboard:v1:" + preferenceScope,
     normalizeDashboard,
@@ -156,7 +158,8 @@ export default function DashboardLayout({
           <button
             type="button"
             className="btn btn-secondary"
-            onClick={() => window.dispatchEvent(new Event(TOUR_EVENT))}
+            disabled={!hydrated}
+            onClick={() => setTour(true)}
           >
             <HelpCircle size={15} /> Take a tour
           </button>
@@ -173,6 +176,7 @@ export default function DashboardLayout({
             type="button"
             className={editing ? "btn btn-primary" : "btn btn-secondary"}
             aria-pressed={editing}
+            disabled={!hydrated}
             onClick={() => setEditing(!editing)}
           >
             {editing ? <Check size={15} /> : <LayoutGrid size={15} />}{" "}
@@ -238,6 +242,7 @@ export default function DashboardLayout({
           ))}
         </div>
       </DndContext>
+      {tour && <WorkspaceTour close={() => setTour(false)} />}
     </section>
   );
 }

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -13,7 +13,6 @@ import {
   X,
 } from "lucide-react";
 
-export const TOUR_EVENT = "leadloop:workspace-tour";
 export const tourSteps = [
   {
     title: "Your workspace at a glance",
@@ -61,10 +60,11 @@ export default function WorkspaceTour({ close }: { close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [index, setIndex] = useState(0);
   const step = tourSteps[index];
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current;
-    dialog?.showModal();
-    return () => dialog?.close();
+    // Native dialog removal handles unmount. Closing in effect cleanup would
+    // dispatch onClose during the development Strict Mode effect replay.
+    if (dialog && !dialog.open) dialog.showModal();
   }, []);
   return (
     <dialog

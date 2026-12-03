@@ -60,3 +60,13 @@ export function useUiPreference<T>(key: string, normalize: (value: unknown) => T
   }
   return [value, update] as const;
 }
+
+// Disable controls that depend on client-only state until React hydrates them.
+const noopSubscribe = () => () => {};
+export function useHydrated() {
+  return useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
+}

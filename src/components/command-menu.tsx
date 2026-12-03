@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Search,
@@ -14,7 +14,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { visibleNavigation } from "./workspace-navigation";
-import WorkspaceTour, { TOUR_EVENT } from "./workspace-tour";
+import WorkspaceTour from "./workspace-tour";
+import { useHydrated } from "@/lib/ui-preferences";
 import type { WorkspaceRole } from "@/lib/permissions";
 import { searchKinds, type SearchKind, type SearchResult } from "@/lib/workspace-search";
 
@@ -45,6 +46,7 @@ export default function CommandMenu({ role }: { role: WorkspaceRole }) {
   const [index, setIndex] = useState(0);
   const [tour, setTour] = useState(false);
   const router = useRouter();
+  const hydrated = useHydrated();
   const normalized = query.trim();
   const actions: Item[] = [
     { id: "create", label: "Create lead", to: "/leads/new", icon: CirclePlus, group: "Actions" },
@@ -71,14 +73,18 @@ export default function CommandMenu({ role }: { role: WorkspaceRole }) {
   const active = Math.max(0, Math.min(index, items.length - 1));
   const loading = opened && normalized.length >= 2 && !validResult;
 
-  function open() {
+  const open = useCallback(() => {
     setQuery("");
     setIndex(0);
     setResult(null);
     setOpened(true);
-    ref.current?.showModal();
-    inputRef.current?.focus();
-  }
+  }, []);
+  useLayoutEffect(() => {
+    if (opened) {
+      if (!ref.current?.open) ref.current?.showModal();
+      inputRef.current?.focus();
+    }
+  }, [opened]);
   function navigate(item: Item) {
     ref.current?.close();
     if (item.tour) setTour(true);
@@ -149,16 +155,11 @@ export default function CommandMenu({ role }: { role: WorkspaceRole }) {
         setTour(true);
       }
     }
-    function onTour() {
-      setTour(true);
-    }
     window.addEventListener("keydown", onKey);
-    window.addEventListener(TOUR_EVENT, onTour);
     return () => {
       window.removeEventListener("keydown", onKey);
-      window.removeEventListener(TOUR_EVENT, onTour);
     };
-  }, [router]);
+  }, [router, open]);
 
   return (
     <>
@@ -166,6 +167,7 @@ export default function CommandMenu({ role }: { role: WorkspaceRole }) {
         className="command-trigger"
         type="button"
         onClick={open}
+        disabled={!hydrated}
         aria-label="Open command menu"
       >
         <Search size={17} />
@@ -184,119 +186,125 @@ export default function CommandMenu({ role }: { role: WorkspaceRole }) {
           if (e.target === e.currentTarget) ref.current?.close();
         }}
       >
-        <form
-          className="flex gap-3 items-center border-b border-slate-200 p-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (items[active]) navigate(items[active]);
-          }}
-        >
-          <Search size={20} className="shrink-0 muted" />
-          <input
-            ref={inputRef}
-            autoFocus
-            role="combobox"
-            aria-autocomplete="list"
-            aria-expanded={opened}
-            aria-controls={listId}
-            aria-activedescendant={items.length ? `${listId}-${active}` : undefined}
-            value={query}
-            maxLength={100}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setIndex(0);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        {opened && (
+          <>
+            <form
+              className="flex gap-3 items-center border-b border-slate-200 p-4"
+              onSubmit={(e) => {
                 e.preventDefault();
-                move(e.key === "ArrowDown" ? 1 : -1);
-              }
-              if (e.key === "Home" && e.ctrlKey) {
-                e.preventDefault();
-                setIndex(0);
-              }
-            }}
-            className="flex-1 min-w-0 bg-transparent outline-none text-sm"
-            aria-label="Search commands"
-            placeholder="Search records or jump to a page…"
-          />
-          <button
-            type="button"
-            className="btn btn-secondary text-xs"
-            onClick={() => ref.current?.close()}
-          >
-            Esc
-          </button>
-        </form>
-        <div
-          className="command-results max-h-[55vh] overflow-y-auto p-2"
-          role="listbox"
-          id={listId}
-          aria-label="Search results"
-        >
-          {Array.from(new Set(items.map((item) => item.group))).map((group) => (
-            <div key={group} role="group" aria-label={group}>
-              <p className="command-group-label" aria-hidden="true">
-                {group}
-              </p>
-              {items.map((item, i) =>
-                item.group === group ? (
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={active === i}
-                    aria-label={item.detail ? `${item.label} · ${item.detail}` : item.label}
-                    key={item.id}
-                    id={`${listId}-${i}`}
-                    tabIndex={-1}
-                    className={`command-option ${active === i ? "is-active" : ""}`}
-                    onMouseEnter={() => setIndex(i)}
-                    onClick={() => navigate(item)}
-                  >
-                    <span className="command-result-icon">
-                      <item.icon size={17} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold">{item.label}</span>
-                      {item.detail && (
-                        <span className="block truncate muted text-xs mt-0.5">{item.detail}</span>
-                      )}
-                    </span>
-                    <ArrowUpRight size={14} className="shrink-0 muted" />
-                  </button>
-                ) : null,
+                if (items[active]) navigate(items[active]);
+              }}
+            >
+              <Search size={20} className="shrink-0 muted" />
+              <input
+                ref={inputRef}
+                autoFocus
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded={opened}
+                aria-controls={listId}
+                aria-activedescendant={items.length ? `${listId}-${active}` : undefined}
+                value={query}
+                maxLength={100}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setIndex(0);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                    e.preventDefault();
+                    move(e.key === "ArrowDown" ? 1 : -1);
+                  }
+                  if (e.key === "Home" && e.ctrlKey) {
+                    e.preventDefault();
+                    setIndex(0);
+                  }
+                }}
+                className="flex-1 min-w-0 bg-transparent outline-none text-sm"
+                aria-label="Search commands"
+                placeholder="Search records or jump to a page…"
+              />
+              <button
+                type="button"
+                className="btn btn-secondary text-xs"
+                onClick={() => ref.current?.close()}
+              >
+                Esc
+              </button>
+            </form>
+            <div
+              className="command-results max-h-[55vh] overflow-y-auto p-2"
+              role="listbox"
+              id={listId}
+              aria-label="Search results"
+            >
+              {Array.from(new Set(items.map((item) => item.group))).map((group) => (
+                <div key={group} role="group" aria-label={group}>
+                  <p className="command-group-label" aria-hidden="true">
+                    {group}
+                  </p>
+                  {items.map((item, i) =>
+                    item.group === group ? (
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={active === i}
+                        aria-label={item.detail ? `${item.label} · ${item.detail}` : item.label}
+                        key={item.id}
+                        id={`${listId}-${i}`}
+                        tabIndex={-1}
+                        className={`command-option ${active === i ? "is-active" : ""}`}
+                        onMouseEnter={() => setIndex(i)}
+                        onClick={() => navigate(item)}
+                      >
+                        <span className="command-result-icon">
+                          <item.icon size={17} />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-semibold">{item.label}</span>
+                          {item.detail && (
+                            <span className="block truncate muted text-xs mt-0.5">
+                              {item.detail}
+                            </span>
+                          )}
+                        </span>
+                        <ArrowUpRight size={14} className="shrink-0 muted" />
+                      </button>
+                    ) : null,
+                  )}
+                </div>
+              ))}
+              {!items.length && !loading && (
+                <p className="p-6 text-center muted text-sm">No matching results</p>
               )}
             </div>
-          ))}
-          {!items.length && !loading && (
-            <p className="p-6 text-center muted text-sm">No matching results</p>
-          )}
-        </div>
-        {loading && (
-          <p role="status" className="command-feedback">
-            <LoaderCircle size={15} className="animate-spin" /> Searching workspace…
-          </p>
+            {loading && (
+              <p role="status" className="command-feedback">
+                <LoaderCircle size={15} className="animate-spin" /> Searching workspace…
+              </p>
+            )}
+            {validResult?.error && (
+              <p role="alert" className="command-feedback text-rose-700">
+                {validResult.error}
+              </p>
+            )}
+            <div className="command-footer">
+              <span>↑ ↓ Navigate</span>
+              <span>Enter Open</span>
+              <span>Alt Shift N New lead</span>
+              <button
+                type="button"
+                className="auth-link"
+                onClick={() => {
+                  ref.current?.close();
+                  setTour(true);
+                }}
+              >
+                ? Tour
+              </button>
+            </div>
+          </>
         )}
-        {validResult?.error && (
-          <p role="alert" className="command-feedback text-rose-700">
-            {validResult.error}
-          </p>
-        )}
-        <div className="command-footer">
-          <span>↑ ↓ Navigate</span>
-          <span>Enter Open</span>
-          <span>Alt Shift N New lead</span>
-          <button
-            type="button"
-            className="auth-link"
-            onClick={() => {
-              ref.current?.close();
-              setTour(true);
-            }}
-          >
-            ? Tour
-          </button>
-        </div>
       </dialog>
       {tour && <WorkspaceTour close={() => setTour(false)} />}
     </>
