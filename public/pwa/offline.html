@@ -1,1 +1,74 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0f766e"><title>LeadLoop · Offline</title><style>body{margin:0;background:#f5f7fa;color:#16293d;font:16px/1.6 system-ui,sans-serif;min-height:100dvh;display:grid;place-items:center;padding:20px;box-sizing:border-box}main{max-width:420px;background:white;padding:28px;border:1px solid #e6eaf0;border-radius:20px;box-shadow:0 12px 35px #16293d0d}img{border-radius:16px}h1{line-height:1.15;margin:18px 0 12px}p{color:#52647a}button{background:#0f766e;color:white;border:0;border-radius:10px;padding:14px 21px;font:inherit;font-weight:700;cursor:pointer}button:focus-visible{outline:3px solid #14b8a6;outline-offset:3px}</style></head><body><main><img src="/pwa/icon-192.png" width="56" height="56" alt="LeadLoop"><h1>You're offline</h1><p>Reconnect to access your CRM. For your privacy, customer records and account data are never saved for offline access.</p><button id="retry" type="button">Try again</button><p id="status" role="status">Waiting for a connection.</p></main><script>document.getElementById("retry").addEventListener("click",()=>location.reload());window.addEventListener("online",()=>{document.getElementById("status").textContent="Connection restored. Please try again.";});</script></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#0f766e" />
+    <title>LeadLoop · Offline</title>
+    <style>
+      body {
+        margin: 0;
+        background: #f5f7fa;
+        color: #16293d;
+        font:
+          16px/1.6 system-ui,
+          sans-serif;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 20px;
+        box-sizing: border-box;
+      }
+      main {
+        max-width: 420px;
+        background: white;
+        padding: 28px;
+        border: 1px solid #e6eaf0;
+        border-radius: 20px;
+        box-shadow: 0 12px 35px #16293d0d;
+      }
+      img {
+        border-radius: 16px;
+      }
+      h1 {
+        line-height: 1.15;
+        margin: 18px 0 12px;
+      }
+      p {
+        color: #52647a;
+      }
+      button {
+        background: #0f766e;
+        color: white;
+        border: 0;
+        border-radius: 10px;
+        padding: 14px 21px;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button:focus-visible {
+        outline: 3px solid #14b8a6;
+        outline-offset: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/pwa/icon-192.png" width="56" height="56" alt="LeadLoop" />
+      <h1>You're offline</h1>
+      <p>
+        Reconnect to access your CRM. For your privacy, customer records and account data are never
+        saved for offline access.
+      </p>
+      <button id="retry" type="button">Try again</button>
+      <p id="status" role="status">Waiting for a connection.</p>
+    </main>
+    <script>
+      document.getElementById("retry").addEventListener("click", () => location.reload());
+      window.addEventListener("online", () => {
+        document.getElementById("status").textContent = "Connection restored. Please try again.";
+      });
+    </script>
+  </body>
+</html>

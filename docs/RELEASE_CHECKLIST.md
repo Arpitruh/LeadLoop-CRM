@@ -38,6 +38,7 @@ This checklist covers core CRM and the expanded modules. Optional provider featu
 **Cannot claim release-ready until all checks are completed in the live environment.**
 
 ## RLS release gate
+
 - [ ] Apply the RLS migration using the direct preview database connection with role-creation privileges.
 - [ ] Provision the non-owner request login as described in README; set the separate pooled `TENANT_DATABASE_URL` for preview and production.
 - [ ] Confirm runtime role switching, restrictive policy inventory, no credential-table access, and `/api/health/ready`.

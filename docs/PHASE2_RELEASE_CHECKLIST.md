@@ -13,13 +13,13 @@
 
 LeadLoop can use the already-running Notification Service rather than requiring a paid email provider. Configure an **application-scoped credential** for LeadLoop, then publish three email templates in Notification Service.
 
-| Variable | Required value |
-| --- | --- |
-| `NOTIFICATION_SERVICE_URL` | Existing Notification Service HTTPS origin |
-| `NOTIFICATION_SERVICE_API_KEY` | Dedicated LeadLoop application API key, stored as a Vercel secret |
-| `NOTIFICATION_TEMPLATE_VERIFICATION` | Published template slug for verification |
-| `NOTIFICATION_TEMPLATE_PASSWORD_RESET` | Published template slug for password reset |
-| `NOTIFICATION_TEMPLATE_INVITATION` | Published template slug for staff invitations |
+| Variable                               | Required value                                                    |
+| -------------------------------------- | ----------------------------------------------------------------- |
+| `NOTIFICATION_SERVICE_URL`             | Existing Notification Service HTTPS origin                        |
+| `NOTIFICATION_SERVICE_API_KEY`         | Dedicated LeadLoop application API key, stored as a Vercel secret |
+| `NOTIFICATION_TEMPLATE_VERIFICATION`   | Published template slug for verification                          |
+| `NOTIFICATION_TEMPLATE_PASSWORD_RESET` | Published template slug for password reset                        |
+| `NOTIFICATION_TEMPLATE_INVITATION`     | Published template slug for staff invitations                     |
 
 Template payload variables: `{{appName}}`, `{{subject}}`, `{{url}}`. **The action link is secret-bearing**: render it in the email button only. Avoid writing it into analytics or application logs. Configure appropriate template text and expiry notices. Verify that the Notification Service email provider is genuinely enabled and able to deliver to an approved inbox.
 

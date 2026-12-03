@@ -14,20 +14,29 @@ export function serializeTransaction(tx: Transaction): Transaction {
     const result = tail.then(run);
     // A failed statement must still be reported to its caller, but rollback
     // and savepoint recovery must remain possible.
-    tail = result.then(() => undefined, () => undefined);
+    tail = result.then(
+      () => undefined,
+      () => undefined,
+    );
     return result;
   }
   return {
     provider: tx.provider,
     adapterName: tx.adapterName,
     options: tx.options,
-    queryRaw: query => enqueue(() => tx.queryRaw(query)),
-    executeRaw: query => enqueue(() => tx.executeRaw(query)),
+    queryRaw: (query) => enqueue(() => tx.queryRaw(query)),
+    executeRaw: (query) => enqueue(() => tx.executeRaw(query)),
     commit: () => enqueue(() => tx.commit()),
     rollback: () => enqueue(() => tx.rollback()),
-    ...(tx.createSavepoint ? { createSavepoint: (name: string) => enqueue(() => tx.createSavepoint!(name)) } : {}),
-    ...(tx.rollbackToSavepoint ? { rollbackToSavepoint: (name: string) => enqueue(() => tx.rollbackToSavepoint!(name)) } : {}),
-    ...(tx.releaseSavepoint ? { releaseSavepoint: (name: string) => enqueue(() => tx.releaseSavepoint!(name)) } : {}),
+    ...(tx.createSavepoint
+      ? { createSavepoint: (name: string) => enqueue(() => tx.createSavepoint!(name)) }
+      : {}),
+    ...(tx.rollbackToSavepoint
+      ? { rollbackToSavepoint: (name: string) => enqueue(() => tx.rollbackToSavepoint!(name)) }
+      : {}),
+    ...(tx.releaseSavepoint
+      ? { releaseSavepoint: (name: string) => enqueue(() => tx.releaseSavepoint!(name)) }
+      : {}),
   };
 }
 
@@ -39,7 +48,7 @@ export class SerialPrismaPg extends PrismaPg {
   override async connect(): Promise<Adapter> {
     const adapter = await super.connect();
     const start = adapter.startTransaction.bind(adapter);
-    adapter.startTransaction = async isolation => serializeTransaction(await start(isolation));
+    adapter.startTransaction = async (isolation) => serializeTransaction(await start(isolation));
     return adapter;
   }
 }

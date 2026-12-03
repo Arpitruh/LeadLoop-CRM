@@ -3,7 +3,13 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 export function signPayload(secret: string, timestamp: string, body: string) {
   return createHmac("sha256", secret).update(`${timestamp}.${body}`).digest("hex");
 }
-export function verifyPayload(secret: string, timestamp: string | null, rawBody: string, signature: string | null, now = Date.now()) {
+export function verifyPayload(
+  secret: string,
+  timestamp: string | null,
+  rawBody: string,
+  signature: string | null,
+  now = Date.now(),
+) {
   if (!timestamp || !signature || !/^sha256=[a-f0-9]{64}$/.test(signature)) return false;
   const time = Number(timestamp);
   if (!Number.isInteger(time) || Math.abs(now - time * 1000) > 300_000) return false;

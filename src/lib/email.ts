@@ -34,7 +34,10 @@ export async function sendEmail(
     if (!templateId) throw new Error(`Missing Notification Service template for ${purpose}`);
 
     const base = new URL(serviceUrl);
-    if (base.protocol !== "https:" && !(process.env.NODE_ENV !== "production" && base.hostname === "localhost")) {
+    if (
+      base.protocol !== "https:" &&
+      !(process.env.NODE_ENV !== "production" && base.hostname === "localhost")
+    ) {
       throw new Error("Notification Service requires HTTPS in production");
     }
     // Idempotent per recipient + purpose + secret-bearing link. Never log
@@ -63,7 +66,8 @@ export async function sendEmail(
   }
 
   if (process.env.RESEND_API_KEY) {
-    if (!process.env.EMAIL_FROM) throw new Error("EMAIL_FROM is required for Resend email delivery");
+    if (!process.env.EMAIL_FROM)
+      throw new Error("EMAIL_FROM is required for Resend email delivery");
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
@@ -83,7 +87,9 @@ export async function sendEmail(
     console.info("[DEV EMAIL]", { to, subject, link });
     return;
   }
-  throw new Error("Email transport is not configured: set Notification Service or Resend variables");
+  throw new Error(
+    "Email transport is not configured: set Notification Service or Resend variables",
+  );
 }
 
 export function mailTemplate(title: string, message: string, url: string) {
