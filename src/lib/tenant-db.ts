@@ -11,6 +11,7 @@ export const tenantTables = [
   "SavedView",
   "Lead",
   "LeadTask",
+  "TaskNotificationReceipt",
   "Note",
   "LeadEvent",
   "Tag",

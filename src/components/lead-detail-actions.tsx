@@ -1,4 +1,6 @@
 "use client";
+import { wallTimeToUtc } from "@/lib/calendar";
+import { TASKS_CHANGED } from "@/lib/task-notifications";
 import { GlassSelect } from "@/components/glass-select";
 import { hasCapability, type WorkspaceRole } from "@/lib/permissions";
 import { useState } from "react";
@@ -12,6 +14,7 @@ export default function LeadDetailActions({
   role,
   staff,
   currencyCode,
+  timezone,
   pipelines,
   fields,
   customValues,
@@ -32,6 +35,7 @@ export default function LeadDetailActions({
   role: WorkspaceRole;
   staff: Staff[];
   currencyCode: string;
+  timezone: string;
 }) {
   const router = useRouter();
   const [pipelineId, setPipelineId] = useState(lead.pipelineId ?? "");
@@ -56,6 +60,7 @@ export default function LeadDetailActions({
     });
     const j = await r.json();
     if (!r.ok) throw new Error(j.error?.message || "Request failed");
+    if (url.startsWith("/api/v1/tasks")) window.dispatchEvent(new Event(TASKS_CHANGED));
     return j.data;
   }
   async function work(action: string, cb: () => Promise<void>) {
@@ -268,6 +273,7 @@ export default function LeadDetailActions({
         />
         <label className="label" htmlFor="taskdate">
           Due date & time
+          <span className="muted ml-2">({timezone})</span>
         </label>
         <input
           id="taskdate"
@@ -281,10 +287,12 @@ export default function LeadDetailActions({
           disabled={!taskTitle || !taskDate || Boolean(busy)}
           onClick={() =>
             work("task", async () => {
+              const dueAt = wallTimeToUtc(taskDate, timezone);
+              if (!dueAt) throw new Error("Choose a valid time in the workspace time zone.");
               await call("/api/v1/tasks", "POST", {
                 leadId: lead.id,
                 title: taskTitle,
-                dueAt: new Date(taskDate).toISOString(),
+                dueAt,
                 type: "CALL",
               });
               setTaskDate("");

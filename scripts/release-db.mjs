@@ -49,6 +49,7 @@ const tables = [
   "SavedView",
   "Lead",
   "LeadTask",
+  "TaskNotificationReceipt",
   "Note",
   "LeadEvent",
   "Tag",

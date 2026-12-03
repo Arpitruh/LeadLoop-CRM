@@ -153,16 +153,17 @@ model Business {
 }
 
 model Membership {
-  id           String               @id @default(cuid())
-  businessId   String
-  userId       String
-  role         Role                 @default(STAFF)
-  customRoleId String?
-  customRole   WorkspaceCustomRole? @relation(fields: [businessId, customRoleId], references: [businessId, id], onDelete: NoAction, map: "Membership_custom_role_fkey")
-  createdAt    DateTime             @default(now())
-  business     Business             @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
-  pushDevices  PushDevice[]
+  id                       String                    @id @default(cuid())
+  businessId               String
+  userId                   String
+  role                     Role                      @default(STAFF)
+  customRoleId             String?
+  customRole               WorkspaceCustomRole?      @relation(fields: [businessId, customRoleId], references: [businessId, id], onDelete: NoAction, map: "Membership_custom_role_fkey")
+  createdAt                DateTime                  @default(now())
+  business                 Business                  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user                     User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pushDevices              PushDevice[]
+  taskNotificationReceipts TaskNotificationReceipt[]
 
   @@unique([businessId, userId])
   @@index([userId])
@@ -275,21 +276,37 @@ model Lead {
 }
 
 model LeadTask {
-  id           String     @id @default(cuid())
-  businessId   String
-  leadId       String
-  assignedToId String
-  title        String
-  type         TaskType   @default(CALL)
-  dueAt        DateTime
-  status       TaskStatus @default(OPEN)
-  completedAt  DateTime?
-  createdAt    DateTime   @default(now())
-  business     Business   @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  lead         Lead       @relation(fields: [businessId, leadId], references: [businessId, id], onDelete: Cascade)
+  id                   String                    @id @default(cuid())
+  businessId           String
+  leadId               String
+  assignedToId         String
+  title                String
+  type                 TaskType                  @default(CALL)
+  dueAt                DateTime
+  status               TaskStatus                @default(OPEN)
+  completedAt          DateTime?
+  createdAt            DateTime                  @default(now())
+  updatedAt            DateTime                  @default(now()) @updatedAt
+  business             Business                  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  lead                 Lead                      @relation(fields: [businessId, leadId], references: [businessId, id], onDelete: Cascade)
+  notificationReceipts TaskNotificationReceipt[]
 
+  @@unique([businessId, id])
   @@index([businessId, dueAt, status])
   @@index([businessId, assignedToId, status])
+}
+
+model TaskNotificationReceipt {
+  businessId String
+  userId     String
+  taskId     String
+  eventKey   String     @db.VarChar(100)
+  readAt     DateTime   @default(now())
+  membership Membership @relation(fields: [businessId, userId], references: [businessId, userId], onDelete: Cascade)
+  task       LeadTask   @relation(fields: [businessId, taskId], references: [businessId, id], onDelete: Cascade)
+
+  @@id([businessId, userId, taskId])
+  @@index([businessId, taskId])
 }
 
 model Note {
