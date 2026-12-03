@@ -1,3 +1,4 @@
+import ScrollRegion from "@/components/scroll-region";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { requirePageWorkspace } from "@/lib/page-workspace";
@@ -60,7 +61,7 @@ export default async function ContactsPage({
       <div className="card overflow-hidden">
         <p className="p-4 muted">{total} contacts</p>
         {contacts.length ? (
-          <div className="overflow-auto">
+          <ScrollRegion label="Contacts">
             <table className="table">
               <thead>
                 <tr>
@@ -94,7 +95,7 @@ export default async function ContactsPage({
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         ) : (
           <Empty
             title="No contacts found"

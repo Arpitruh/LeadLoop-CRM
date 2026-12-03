@@ -1,3 +1,4 @@
+import ScrollRegion from "@/components/scroll-region";
 import { hasCapability } from "@/lib/permissions";
 import Link from "next/link";
 import {
@@ -262,7 +263,7 @@ export default async function Dashboard() {
                 </Link>
               </div>
               {recent.length ? (
-                <div className="overflow-auto">
+                <ScrollRegion label="Recent leads">
                   <table className="table">
                     <thead>
                       <tr>
@@ -289,7 +290,7 @@ export default async function Dashboard() {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </ScrollRegion>
               ) : (
                 <Empty
                   title="No leads yet"

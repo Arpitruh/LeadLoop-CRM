@@ -1,9 +1,11 @@
 "use client";
+import ScrollRegion from "@/components/scroll-region";
 import { GlassSelect } from "@/components/glass-select";
 import { useState } from "react";
 import Link from "next/link";
 import {
   DndContext,
+  DragOverlay,
   PointerSensor,
   KeyboardSensor,
   useSensor,
@@ -12,7 +14,6 @@ import {
   useDroppable,
   type DragEndEvent,
 } from "@dnd-kit/core";
-import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, ExternalLink } from "lucide-react";
 import type { PipelineView, PipelineStage } from "@/lib/custom-crm";
 import { formatMoney } from "@/components/ui";
@@ -21,6 +22,7 @@ type LeadCard = {
   title: string;
   stage: string;
   valueMinor: number | null;
+  currencyCode: string;
   contact: { name: string };
 };
 const bg: Record<string, string> = {
@@ -33,22 +35,19 @@ const bg: Record<string, string> = {
   teal: "bg-teal-50",
 };
 function Card({ lead, currency }: { lead: LeadCard; currency: string }) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } = useDraggable({
     id: lead.id,
   });
   return (
-    <div
-      ref={setNodeRef}
-      style={{ transform: CSS.Translate.toString(transform), zIndex: isDragging ? 30 : undefined }}
-      className={`bg-white border border-slate-200 rounded-xl shadow-sm p-4 mb-3 ${isDragging ? "shadow-xl opacity-85" : ""}`}
-    >
+    <div ref={setNodeRef} className="pipeline-card" data-dragging={isDragging}>
       <div className="flex justify-between gap-2">
         <button
           type="button"
+          ref={setActivatorNodeRef}
           {...listeners}
           {...attributes}
           aria-label={`Drag ${lead.title}`}
-          className="text-slate-400 cursor-grab active:cursor-grabbing"
+          className="icon-btn pipeline-drag-handle"
         >
           <GripVertical size={17} />
         </button>
@@ -60,14 +59,21 @@ function Card({ lead, currency }: { lead: LeadCard; currency: string }) {
           <ExternalLink size={15} />
         </Link>
       </div>
-      <p className="font-bold text-sm mt-2">{lead.title}</p>
-      <p className="text-xs muted mt-1">{lead.contact.name}</p>
-      <div className="flex flex-wrap items-center justify-between gap-1 mt-4">
-        <p className="text-xs font-bold">
-          {lead.valueMinor === null ? "No value" : formatMoney(lead.valueMinor, currency)}
-        </p>
-      </div>
+      <CardDetails lead={lead} currency={currency} />
     </div>
+  );
+}
+function CardDetails({ lead, currency }: { lead: LeadCard; currency: string }) {
+  return (
+    <>
+      <p className="font-semibold text-sm mt-2 break-words">{lead.title}</p>
+      <p className="text-xs muted mt-1 break-words">{lead.contact.name}</p>
+      <p className="pipeline-value">
+        {lead.valueMinor === null
+          ? "No value"
+          : formatMoney(lead.valueMinor, lead.currencyCode || currency)}
+      </p>
+    </>
   );
 }
 function Column({
@@ -80,16 +86,26 @@ function Column({
   currency: string;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: `stage-${stage.id}` });
+  const totals = new Map<string, number>();
+  for (const item of items) {
+    if (item.valueMinor === null) continue;
+    const code = item.currencyCode || currency;
+    totals.set(code, (totals.get(code) ?? 0) + item.valueMinor);
+  }
+  const displayedTotal = [...totals].map(([code, amount]) => formatMoney(amount, code)).join(" · ");
+
   return (
-    <section
-      ref={setNodeRef}
-      className={`min-w-[245px] w-[260px] flex-shrink-0 rounded-2xl border ${isOver ? "border-teal-500 bg-teal-50" : "border-slate-200 bg-[#f8fafc]"} p-3 min-h-[440px]`}
-    >
-      <div
-        className={`rounded-xl ${bg[stage.color]} px-3 py-3 flex justify-between items-center mb-3`}
-      >
-        <h2 className="font-bold text-xs">{stage.label}</h2>
-        <span className="rounded-full bg-white px-2 py-0.5 text-xs font-bold">{items.length}</span>
+    <section ref={setNodeRef} className="pipeline-column" data-over={isOver}>
+      <div className={`pipeline-column-header ${bg[stage.color]}`}>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-semibold text-xs truncate" title={stage.label}>
+            {stage.label}
+          </h2>
+          <span className="pipeline-count">{items.length}</span>
+        </div>
+        <p className="text-xs font-medium muted mt-1 truncate" title={displayedTotal || "No value"}>
+          {displayedTotal || "No value"}
+        </p>
       </div>
       {items.map((l) => (
         <Card key={l.id} lead={l} currency={currency} />
@@ -110,6 +126,8 @@ export default function KanbanBoard({
   const [leads, setLeads] = useState(initial);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const activeLead = leads.find((lead) => lead.id === activeId);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor),
@@ -156,6 +174,7 @@ export default function KanbanBoard({
     }
   }
   function dragEnd(e: DragEndEvent) {
+    setActiveId(null);
     const over = String(e.over?.id || "");
     if (over.startsWith("stage-")) changeStage(String(e.active.id), over.slice(6));
   }
@@ -172,17 +191,33 @@ export default function KanbanBoard({
           {error}
         </p>
       )}
-      <DndContext id="leadloop-pipeline" sensors={sensors} onDragEnd={dragEnd}>
-        <div className="flex gap-4 overflow-x-auto pb-6">
-          {pipeline.stages.map((s) => (
-            <Column
-              key={s.id}
-              stage={s}
-              items={leads.filter((l) => l.stage === s.id)}
-              currency={currency}
-            />
-          ))}
-        </div>
+      <DndContext
+        id="leadloop-pipeline"
+        sensors={sensors}
+        onDragStart={({ active }) => setActiveId(String(active.id))}
+        onDragCancel={() => setActiveId(null)}
+        onDragEnd={dragEnd}
+      >
+        <ScrollRegion label="Pipeline board" variant="board">
+          <div className="pipeline-columns">
+            {pipeline.stages.map((s) => (
+              <Column
+                key={s.id}
+                stage={s}
+                items={leads.filter((l) => l.stage === s.id)}
+                currency={currency}
+              />
+            ))}
+          </div>
+        </ScrollRegion>
+        <DragOverlay dropAnimation={null}>
+          {activeLead && (
+            <div className="pipeline-card pipeline-drag-overlay" aria-hidden="true">
+              <GripVertical size={17} className="muted" />
+              <CardDetails lead={activeLead} currency={currency} />
+            </div>
+          )}
+        </DragOverlay>
       </DndContext>
       <div className="card p-5 mt-3">
         <h2 className="heading text-base mb-3">Keyboard-friendly quick move</h2>

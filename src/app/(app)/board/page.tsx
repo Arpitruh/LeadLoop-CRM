@@ -25,6 +25,7 @@ export default async function BoardPage({
         stage: true,
         pipelineStageId: true,
         valueMinor: true,
+        currencyCode: true,
         contact: { select: { name: true } },
       },
       orderBy: { createdAt: "desc" },

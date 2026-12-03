@@ -1,4 +1,5 @@
 "use client";
+import ScrollRegion from "@/components/scroll-region";
 import { useState } from "react";
 import { Activity, Clock3, Database, AlertTriangle, RefreshCw, Server } from "lucide-react";
 import type { MonitoringSnapshot } from "@/lib/monitoring";
@@ -301,7 +302,7 @@ export default function MonitoringPanel({ initial }: { initial: MonitoringSnapsh
             No matching telemetry yet. Metrics are recorded after authenticated API responses.
           </p>
         ) : (
-          <div className="overflow-x-auto mt-3">
+          <ScrollRegion label="Endpoint metrics" className="mt-3">
             <table className="table min-w-[780px]">
               <thead>
                 <tr>
@@ -333,7 +334,7 @@ export default function MonitoringPanel({ initial }: { initial: MonitoringSnapsh
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         )}
       </section>
     </div>

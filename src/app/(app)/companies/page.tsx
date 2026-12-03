@@ -1,3 +1,4 @@
+import ScrollRegion from "@/components/scroll-region";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Building2 } from "lucide-react";
@@ -44,7 +45,7 @@ export default async function CompaniesPage({
       <div className="card overflow-hidden">
         <p className="p-4 muted">{companies.length} companies</p>
         {companies.length ? (
-          <div className="overflow-auto">
+          <ScrollRegion label="Companies">
             <table className="table">
               <thead>
                 <tr>
@@ -72,7 +73,7 @@ export default async function CompaniesPage({
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         ) : (
           <Empty
             title="No companies found"

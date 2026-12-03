@@ -1,4 +1,5 @@
 "use client";
+import ScrollRegion from "@/components/scroll-region";
 import { GlassSelect } from "@/components/glass-select";
 import { useCallback, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
@@ -389,9 +390,10 @@ export default function LeadGrid({
           {feedback}
         </p>
       )}
-      <div
-        className="lead-table-scroll overflow-x-auto"
-        onScroll={() => {
+      <ScrollRegion
+        label="Leads"
+        viewportClassName="lead-table-scroll"
+        onViewportScroll={() => {
           if (rowMenu) setRowMenu(null);
         }}
       >
@@ -533,7 +535,7 @@ export default function LeadGrid({
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       {rowMenu && menuRow && (
         <LeadRowMenu
           x={rowMenu.x}
