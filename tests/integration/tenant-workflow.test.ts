@@ -881,6 +881,152 @@ describe("extended business modules", () => {
       (await (await listCommunications(makeRequest("/communications"))).json()).data,
     ).toHaveLength(0);
   });
+  it("keeps communication threads, personal read receipts, draft writes and pagination scoped", async () => {
+    const { GET, PATCH: mark } = await import("@/app/api/v1/communications/inbox/route");
+    const { POST, PATCH } = await import("@/app/api/v1/communications/route");
+    const result = await createLeadRecord({
+      businessId: aId,
+      currencyCode: "INR",
+      input: createLeadSchema.parse({
+        name: "Inbox customer",
+        title: "Inbox isolation",
+        email: `inbox-${run}@example.test`,
+        source: "REFERRAL",
+        assignedToId: staffA,
+      }),
+    });
+    const leadId = result.id;
+    const data = {
+      businessId: aId,
+      leadId,
+      actorId: ownerA,
+      channel: "EMAIL",
+      direction: "INBOUND",
+      status: "RECEIVED",
+      provider: "GMAIL",
+      providerThreadId: "test-thread-" + run,
+      body: "Phase 18 private brief",
+      subject: "Brief",
+    };
+    const incoming = await prisma.communication.create({
+      data: { ...data, providerMessageId: "mail-1-" + run },
+    });
+    const second = await prisma.communication.create({
+      data: { ...data, providerMessageId: "mail-2-" + run, body: "A later milestone" },
+    });
+    const foreign = await prisma.communication.create({
+      data: {
+        ...data,
+        businessId: bId,
+        leadId: foreignLeadId,
+        actorId: ownerB,
+        providerMessageId: "mail-3-" + run,
+      },
+    });
+    const call = async (query: string) => GET(makeRequest("/communications/inbox?" + query));
+    const read = async (ids: string[], read: boolean, userId = staffA) =>
+      mark(makeRequest("/communications/inbox", "PATCH", { businessId: aId, userId, ids, read }));
+    try {
+      select(aId, staffA);
+      const r = await call("thread=" + incoming.id);
+      expect(r.status).toBe(200);
+      expect(r.headers.get("cache-control")).toContain("no-store");
+      expect((await r.json()).data.rows.map((x: { id: string }) => x.id).sort()).toEqual(
+        [incoming.id, second.id].sort(),
+      );
+      expect((await read([incoming.id], true)).status).toBe(200);
+      expect(
+        (await (await call("view=unread&leadId=" + leadId)).json()).data.rows.map(
+          (x: { id: string }) => x.id,
+        ),
+      ).toEqual([second.id]);
+      expect((await read([incoming.id], false, ownerA)).status).toBe(409);
+      expect((await read([foreign.id], true)).status).toBe(404);
+      expect((await call("thread=" + foreign.id)).status).toBe(404);
+      select(aId, ownerA);
+      expect(
+        (await (await call("thread=" + incoming.id)).json()).data.rows.every(
+          (x: { read: boolean }) => !x.read,
+        ),
+      ).toBe(true);
+      select(aId, staffB);
+      expect((await call("thread=" + incoming.id)).status).toBe(404);
+      expect((await read([incoming.id], false, staffB)).status).toBe(404);
+      select(aId, staffA);
+      const payload = {
+        leadId,
+        channel: "EMAIL",
+        direction: "OUTBOUND",
+        subject: "Re: Brief",
+        body: "My revised response",
+        status: "DRAFT",
+      };
+      expect(
+        (await POST(makeRequest("/communications", "POST", { ...payload, replyToId: foreign.id })))
+          .status,
+      ).toBe(404);
+      const draftResponse = await POST(
+        makeRequest("/communications", "POST", { ...payload, replyToId: incoming.id }),
+      );
+      expect(draftResponse.status).toBe(201);
+      const draft = (await draftResponse.json()).data;
+      expect(draft.linkedThreadId).toBe(data.providerThreadId);
+      expect(draft.providerThreadId).toBeNull();
+      expect((await (await call("thread=" + incoming.id)).json()).data.rows).toHaveLength(3);
+      select(aId, ownerA);
+      expect(
+        (await PATCH(makeRequest("/communications", "PATCH", { id: draft.id, status: "LOGGED" })))
+          .status,
+      ).toBe(404);
+      select(aId, staffA);
+      const edit = {
+        id: draft.id,
+        status: "DRAFT",
+        body: "Edited reply",
+        expectedUpdatedAt: draft.updatedAt,
+      };
+      expect((await PATCH(makeRequest("/communications", "PATCH", edit))).status).toBe(200);
+      expect(
+        (await PATCH(makeRequest("/communications", "PATCH", { ...edit, body: "Stale" }))).status,
+      ).toBe(409);
+      expect((await prisma.communication.findUniqueOrThrow({ where: { id: draft.id } })).body).toBe(
+        "Edited reply",
+      );
+      expect(
+        (await PATCH(makeRequest("/communications", "PATCH", { id: draft.id, status: "LOGGED" })))
+          .status,
+      ).toBe(200);
+      await prisma.communication.createMany({
+        data: Array.from({ length: 85 }, (_, i) => ({
+          businessId: aId,
+          leadId,
+          actorId: staffA,
+          channel: "CALL",
+          direction: "OUTBOUND",
+          body: "Pagination fixture " + i,
+          status: "LOGGED",
+          createdAt: new Date(Date.now() - 1000 * i),
+        })),
+      });
+      const first = (await (await call("leadId=" + leadId + "&channel=CALL")).json()).data;
+      expect(first.rows).toHaveLength(80);
+      expect(first.nextCursor).toBeTruthy();
+      const next = (
+        await (await call("leadId=" + leadId + "&channel=CALL&cursor=" + first.nextCursor)).json()
+      ).data;
+      expect(next.rows).toHaveLength(5);
+      expect(new Set([...first.rows, ...next.rows].map((x: { id: string }) => x.id)).size).toBe(85);
+      expect(
+        (await (await call("leadId=" + leadId + "&q=Pagination%20fixture%2084")).json()).data.rows,
+      ).toHaveLength(1);
+      expect(
+        await tenantDb(bId).communicationReceipt.count({ where: { communicationId: incoming.id } }),
+      ).toBe(0);
+    } finally {
+      await prisma.communication.deleteMany({ where: { id: foreign.id } });
+      await prisma.lead.delete({ where: { id: leadId } });
+    }
+  });
   it("calculates quotes, converts to invoices and verifies partial payments transactionally", async () => {
     const { POST: revenue } = await import("@/app/api/v1/revenue/route");
     select(bId, ownerB);

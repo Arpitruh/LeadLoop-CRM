@@ -2,7 +2,7 @@
 
 import * as Select from "@radix-ui/react-select";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
-import { Children, isValidElement, useState, type ReactNode } from "react";
+import { Children, isValidElement, useCallback, useState, type ReactNode } from "react";
 
 type Option = { value?: string | number; disabled?: boolean; children?: ReactNode };
 
@@ -50,6 +50,10 @@ export function GlassSelect({
     ];
   });
   const [local, setLocal] = useState(() => String(defaultValue ?? options[0]?.value ?? ""));
+  const [portalContainer, setPortalContainer] = useState<HTMLDialogElement | null>(null);
+  const bindTrigger = useCallback((element: HTMLButtonElement | null) => {
+    setPortalContainer(element?.closest("dialog") ?? null);
+  }, []);
   const selected = value === undefined ? local : String(value ?? "");
   const selectedLabel = options.find((option) => option.value === selected)?.label;
   const emptyLabel = options.find((option) => option.value === "")?.label ?? "Select…";
@@ -66,6 +70,7 @@ export function GlassSelect({
       }}
     >
       <Select.Trigger
+        ref={bindTrigger}
         id={id}
         aria-label={ariaLabel}
         className={`glass-select-trigger ${className}`}
@@ -77,7 +82,7 @@ export function GlassSelect({
           <ChevronDown size={15} />
         </Select.Icon>
       </Select.Trigger>
-      <Select.Portal>
+      <Select.Portal container={portalContainer ?? undefined}>
         <Select.Content
           className="glass-menu"
           position="popper"
