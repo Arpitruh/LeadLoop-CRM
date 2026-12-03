@@ -213,6 +213,7 @@ export default async function LeadPage({
             }}
             role={c.role}
             currencyCode={business.currencyCode}
+            timezone={business.timezone}
             staff={staff.map((s) => ({ userId: s.userId, name: s.user.name }))}
           />
           {hasCapability(c.role, "editContacts") && (

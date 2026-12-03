@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { navigation as nav } from "./workspace-navigation";
 import CommandMenu from "./command-menu";
+import NotificationCenter from "./notification-center";
 import ThemeToggle from "./theme-toggle";
 import WorkspaceSidebar, { type Space } from "./workspace-sidebar";
 import { useOnline } from "@/components/pwa-provider";
@@ -21,6 +22,7 @@ import { authClient } from "@/lib/auth-client";
 export default function AppShell({
   children,
   user,
+  userId,
   spaces,
   activeId,
   role,
@@ -28,6 +30,7 @@ export default function AppShell({
 }: {
   children: React.ReactNode;
   user: { name: string; email: string };
+  userId: string;
   spaces: Space[];
   activeId: string;
   role: WorkspaceRole;
@@ -207,6 +210,11 @@ export default function AppShell({
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <CommandMenu key={activeId + JSON.stringify(role)} role={role} />
+            <NotificationCenter
+              key={activeId + ":" + userId + JSON.stringify(role)}
+              businessId={activeId}
+              userId={userId}
+            />
             <ThemeToggle />
             <span className="hidden sm:inline-flex text-xs rounded-full bg-slate-100 px-3 py-1.5 font-bold text-slate-600">
               {roleLabel(role)}

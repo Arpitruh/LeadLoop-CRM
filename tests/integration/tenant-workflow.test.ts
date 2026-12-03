@@ -151,6 +151,153 @@ afterAll(async () => {
 });
 
 describe("workspace isolation and business workflows", () => {
+  it("isolates the personal notification inbox and persists read state for the current task revision", async () => {
+    const { GET, PATCH } = await import("@/app/api/v1/notifications/route");
+    const { visibleTaskWhere } = await import("@/lib/task-scope");
+    const task = await prisma.leadTask.create({
+      data: {
+        businessId: aId,
+        leadId: primaryLeadId,
+        assignedToId: staffA,
+        title: "Personal notification test " + run,
+        dueAt: new Date(Date.now() + 3 * 3600000),
+      },
+    });
+    const ownerTask = await prisma.leadTask.create({
+      data: {
+        businessId: aId,
+        leadId: primaryLeadId,
+        assignedToId: ownerA,
+        title: "Owner notification " + run,
+        dueAt: new Date(Date.now() - 3600000),
+      },
+    });
+    const foreignTask = await prisma.leadTask.create({
+      data: {
+        businessId: bId,
+        leadId: foreignLeadId,
+        assignedToId: ownerB,
+        title: "Foreign notification " + run,
+        dueAt: new Date(Date.now() + 3600000),
+      },
+    });
+    try {
+      select(aId, staffA);
+      const inbox = await (await GET()).json();
+      const entry = inbox.data.items.find((item: { taskId: string }) => item.taskId === task.id);
+      expect(entry).toMatchObject({ read: false, kind: "dueSoon" });
+      expect(inbox.data.items.map((item: { taskId: string }) => item.taskId)).not.toContain(
+        ownerTask.id,
+      );
+      expect(inbox.data.items.map((item: { taskId: string }) => item.taskId)).not.toContain(
+        foreignTask.id,
+      );
+      expect(inbox.data.items.map((item: { taskId: string }) => item.taskId)).not.toContain(
+        otherTaskId,
+      );
+      const change = (
+        read: boolean,
+        entries: { taskId: string; eventKey: string }[],
+        businessId = aId,
+        userId = staffA,
+      ) =>
+        PATCH(makeRequest("/api/v1/notifications", "PATCH", { businessId, userId, read, entries }));
+      const key = { taskId: task.id, eventKey: entry.eventKey };
+      expect((await change(true, [key], bId)).status).toBe(409);
+      expect((await change(true, [key], aId, ownerA)).status).toBe(409);
+      expect(
+        (await change(true, [{ taskId: foreignTask.id, eventKey: entry.eventKey }])).status,
+      ).toBe(409);
+      expect((await change(true, [key])).status).toBe(200);
+      expect(
+        (await (await GET()).json()).data.items.find(
+          (item: { taskId: string }) => item.taskId === task.id,
+        ).read,
+      ).toBe(true);
+      expect(
+        await tenantDb(bId).taskNotificationReceipt.findMany({ where: { taskId: task.id } }),
+      ).toEqual([]);
+      expect((await change(false, [key])).status).toBe(200);
+      expect(
+        (await (await GET()).json()).data.items.find(
+          (item: { taskId: string }) => item.taskId === task.id,
+        ).read,
+      ).toBe(false);
+      expect((await change(true, [key])).status).toBe(200);
+      // Rescheduling, status changes and reassignments automatically update the revision key.
+      const moved = new Date(Date.now() + 48 * 3600000);
+      expect(
+        (
+          await editTask(
+            makeRequest("/api/v1/tasks/" + task.id, "PATCH", { dueAt: moved.toISOString() }),
+            ctx(task.id),
+          )
+        ).status,
+      ).toBe(200);
+      const updated = (await (await GET()).json()).data.items.find(
+        (item: { taskId: string }) => item.taskId === task.id,
+      );
+      expect(updated).toMatchObject({ kind: "scheduled", read: false });
+      expect(updated.eventKey).not.toBe(entry.eventKey);
+      expect((await change(true, [key])).status).toBe(409);
+      expect(
+        (
+          await editTask(
+            makeRequest("/api/v1/tasks/" + task.id, "PATCH", { status: "DONE" }),
+            ctx(task.id),
+          )
+        ).status,
+      ).toBe(200);
+      expect(
+        (await (await GET()).json()).data.items.some(
+          (item: { taskId: string }) => item.taskId === task.id,
+        ),
+      ).toBe(false);
+      expect(
+        (
+          await editTask(
+            makeRequest("/api/v1/tasks/" + task.id, "PATCH", { status: "OPEN" }),
+            ctx(task.id),
+          )
+        ).status,
+      ).toBe(200);
+      expect(
+        (await (await GET()).json()).data.items.find(
+          (item: { taskId: string }) => item.taskId === task.id,
+        ).read,
+      ).toBe(false);
+      select(aId, ownerA);
+      const ownerInbox = (await (await GET()).json()).data;
+      expect(
+        ownerInbox.items.some((item: { taskId: string }) => item.taskId === ownerTask.id),
+      ).toBe(true);
+      expect(ownerInbox.items.some((item: { taskId: string }) => item.taskId === task.id)).toBe(
+        false,
+      );
+      const teamTasks = await tenantDb(aId).leadTask.findMany({
+        where: visibleTaskWhere({ businessId: aId, userId: ownerA, role: "OWNER" }),
+      });
+      expect(teamTasks.map((t) => t.id)).toEqual(expect.arrayContaining([task.id, ownerTask.id]));
+      expect(teamTasks.map((t) => t.id)).not.toContain(foreignTask.id);
+      const staffTasks = await tenantDb(aId).leadTask.findMany({
+        where: visibleTaskWhere({ businessId: aId, userId: staffA, role: "STAFF" }),
+      });
+      expect(staffTasks.map((t) => t.id)).toContain(task.id);
+      expect(staffTasks.map((t) => t.id)).not.toContain(ownerTask.id);
+      select(aId, staffB);
+      expect(
+        (await (await GET()).json()).data.items.some(
+          (item: { taskId: string }) => item.taskId === otherTaskId,
+        ),
+      ).toBe(false);
+    } finally {
+      await prisma.leadTask.deleteMany({
+        where: { id: { in: [task.id, ownerTask.id, foreignTask.id] } },
+      });
+      select(aId, ownerA);
+    }
+  });
+
   it("searches the active workspace without exposing unassigned, archived or other-tenant leads and notes", async () => {
     const marker = "SearchVerification-" + run;
     const makeLead = async (

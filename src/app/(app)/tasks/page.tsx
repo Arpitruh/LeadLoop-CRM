@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { CalendarDays } from "lucide-react";
 import { hasCapability } from "@/lib/permissions";
 import { requirePageWorkspace } from "@/lib/page-workspace";
 import { Heading } from "@/components/ui";
@@ -25,6 +27,11 @@ export default async function TasksPage() {
       <Heading
         title="Follow-up tasks"
         subtitle="Stay close to every customer, without letting deadlines slip."
+        action={
+          <Link className="btn btn-secondary" href="/calendar">
+            <CalendarDays size={16} /> Calendar view
+          </Link>
+        }
       />
       <TasksList initial={tasks} timezone={business.timezone} />
     </>

@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { TASKS_CHANGED } from "@/lib/task-notifications";
 import Link from "next/link";
 import { CheckCircle2, RotateCcw } from "lucide-react";
 import { formatDate, Empty } from "@/components/ui";
@@ -34,6 +35,7 @@ export default function TasksList({ initial, timezone }: { initial: Task[]; time
       });
       const x = await r.json();
       if (!r.ok) throw new Error(x.error?.message || "Could not update task");
+      window.dispatchEvent(new Event(TASKS_CHANGED));
     } catch (e) {
       setTasks(old);
       setError(e instanceof Error ? e.message : "Error");

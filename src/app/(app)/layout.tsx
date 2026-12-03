@@ -22,6 +22,7 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
   return (
     <AppShell
       user={{ name: user.name, email: user.email }}
+      userId={user.id}
       spaces={spaces.map((s) => ({
         businessId: s.businessId,
         role: resolveRole(s),
